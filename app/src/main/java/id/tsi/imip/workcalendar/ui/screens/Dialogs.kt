@@ -59,7 +59,16 @@ fun LeaveDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(if (existing == null) "Catat Cuti" else "Ubah Cuti") },
+        title = {
+            Text(
+                when {
+                    type == LeaveType.SICK && existing == null -> "Catat SKS (Surat Keterangan Sakit)"
+                    type == LeaveType.SICK -> "Ubah SKS"
+                    existing == null -> "Catat Cuti"
+                    else -> "Ubah Cuti"
+                },
+            )
+        },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
@@ -68,7 +77,15 @@ fun LeaveDialog(
                             selected = type == t,
                             onClick = { type = t },
                             shape = SegmentedButtonDefaults.itemShape(i, LeaveType.entries.size),
-                        ) { Text(if (t == LeaveType.ANNUAL) "Tahunan" else "Family") }
+                        ) {
+                            Text(
+                                when (t) {
+                                    LeaveType.ANNUAL -> "Tahunan"
+                                    LeaveType.FAMILY -> "Family"
+                                    LeaveType.SICK -> "SKS"
+                                },
+                            )
+                        }
                     }
                 }
                 DateField("Tanggal mulai", start, onPick = {
@@ -78,11 +95,14 @@ fun LeaveDialog(
                 DateField("Tanggal selesai", end, onPick = { end = it })
                 OutlinedTextField(
                     value = note, onValueChange = { note = it },
-                    label = { Text("Keterangan (opsional)") },
+                    label = { Text(if (type == LeaveType.SICK) "Diagnosa / klinik / dokter (opsional)" else "Keterangan (opsional)") },
                     modifier = Modifier.fillMaxWidth(),
                 )
+                if (type == LeaveType.SICK) {
+                    InfoBanner("SKS dicatat terpisah dan tidak memotong jatah cuti tahunan maupun cuti family. Jumlah hari = tanggal di surat sakit.")
+                }
                 Text(
-                    "Dihitung: ${validation.days} hari cuti",
+                    if (type == LeaveType.SICK) "Lama sakit: ${validation.days} hari" else "Dihitung: ${validation.days} hari cuti",
                     style = MaterialTheme.typography.titleSmall,
                     color = MaterialTheme.colorScheme.primary,
                 )

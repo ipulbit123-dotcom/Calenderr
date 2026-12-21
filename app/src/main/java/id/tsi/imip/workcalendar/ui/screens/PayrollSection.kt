@@ -55,6 +55,14 @@ fun PayrollCard(
             StatTile("Hari SPL", p.splDays.toString(), DayStatus.SPL.color, Modifier.weight(1f))
             StatTile("Total jam SPL", formatHours(p.totalMinutes), DayStatus.SPL.color, Modifier.weight(1f))
         }
+        if (p.sickDays > 0) {
+            Text(
+                "Sakit (SKS) pada periode ini: ${p.sickDays} hari",
+                style = MaterialTheme.typography.bodySmall,
+                color = DayStatus.SICK_LEAVE.color,
+                fontWeight = FontWeight.SemiBold,
+            )
+        }
         if (p.entriesWithoutTime > 0) {
             Text(
                 "${p.entriesWithoutTime} SPL belum diisi jamnya sehingga tidak masuk total jam.",

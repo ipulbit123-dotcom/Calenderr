@@ -15,7 +15,12 @@ enum class ThemeMode { SYSTEM, LIGHT, DARK }
 /** Dasar periode cuti tahunan. */
 enum class LeaveYearBasis { CALENDAR, SERVICE }
 
-enum class LeaveType(val label: String) { ANNUAL("Cuti Tahunan"), FAMILY("Cuti Family") }
+enum class LeaveType(val label: String) {
+    ANNUAL("Cuti Tahunan"),
+    FAMILY("Cuti Family"),
+    /** Surat Keterangan Sakit: dicatat terpisah, tidak memotong jatah cuti. */
+    SICK("Sakit (SKS)"),
+}
 
 enum class HolidayCategory(val label: String) {
     NATIONAL("Libur Nasional"),
@@ -45,6 +50,7 @@ enum class DayStatus(val label: String, val argb: Long) {
     COMPANY_HOLIDAY("Libur Perusahaan", 0xFFDC2626),
     ANNUAL_LEAVE("Cuti Tahunan", 0xFFCA8A04),
     FAMILY_LEAVE("Cuti Family", 0xFFDB2777),
+    SICK_LEAVE("Sakit (SKS)", 0xFF0891B2),
 }
 
 /** Aturan hari apa saja yang TIDAK dihitung sebagai hari cuti. */

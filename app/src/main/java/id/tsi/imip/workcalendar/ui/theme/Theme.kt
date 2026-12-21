@@ -95,6 +95,13 @@ private val AppShapes = Shapes(
     extraLarge = RoundedCornerShape(28.dp),
 )
 
+/** Warna sesuai jenis cuti/SKS. */
+val id.tsi.imip.workcalendar.domain.LeaveType.color: Color get() = when (this) {
+    id.tsi.imip.workcalendar.domain.LeaveType.ANNUAL -> DayStatus.ANNUAL_LEAVE.color
+    id.tsi.imip.workcalendar.domain.LeaveType.FAMILY -> DayStatus.FAMILY_LEAVE.color
+    id.tsi.imip.workcalendar.domain.LeaveType.SICK -> DayStatus.SICK_LEAVE.color
+}
+
 /** Warna status kalender (konsisten di seluruh aplikasi). */
 val DayStatus.color: Color get() = Color(argb)
 

@@ -189,7 +189,7 @@ fun LeaveScreen(vm: AppViewModel, onOpenSettings: () -> Unit, onDayClick: (java.
 
 @Composable
 fun LeaveItem(r: LeaveRecord, onOpen: () -> Unit, onEdit: (() -> Unit)?, onDelete: () -> Unit) {
-    val c = if (r.type == LeaveType.ANNUAL) DayStatus.ANNUAL_LEAVE.color else DayStatus.FAMILY_LEAVE.color
+    val c = r.type.color
     SectionCard {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {

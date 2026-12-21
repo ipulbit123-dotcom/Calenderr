@@ -106,6 +106,7 @@ data class PayrollSummary(
     val splDays: Int,
     val totalMinutes: Int,
     val entriesWithoutTime: Int,
+    val sickDays: Int = 0,
 ) {
     /** Periode diberi nama sesuai bulan tutup buku (bulan tanggal akhir). */
     val payMonth: YearMonth get() = YearMonth.from(end)
@@ -198,7 +199,11 @@ class CalendarEngine(
         val holidayOff = hol.any { holidayIsOff(it) }
 
         val status = when {
-            leave != null -> if (leave.type == LeaveType.ANNUAL) DayStatus.ANNUAL_LEAVE else DayStatus.FAMILY_LEAVE
+            leave != null -> when (leave.type) {
+                LeaveType.ANNUAL -> DayStatus.ANNUAL_LEAVE
+                LeaveType.FAMILY -> DayStatus.FAMILY_LEAVE
+                LeaveType.SICK -> DayStatus.SICK_LEAVE
+            }
             hasSpl -> DayStatus.SPL
             override?.type == ScheduleType.WORK_EXTRA -> DayStatus.WORK
             override?.type == ScheduleType.OFF_CHANGE -> DayStatus.OFF
@@ -305,7 +310,8 @@ class CalendarEngine(
             val m = SplTime.durationMinutes(entry.startTime, entry.endTime)
             if (m == null) noTime++ else minutes += m
         }
-        return PayrollSummary(s, e, spl, spl.map { it.date }.distinct().size, minutes, noTime)
+        val sick = (0..ChronoUnit.DAYS.between(s, e)).count { i -> leaveOn(s.plusDays(i))?.type == LeaveType.SICK }
+        return PayrollSummary(s, e, spl, spl.map { it.date }.distinct().size, minutes, noTime, sick)
     }
 
     // ---------------------------------------------------------------- Hitung hari cuti
@@ -326,7 +332,12 @@ class CalendarEngine(
     }
 
     fun rulesFor(type: LeaveType): LeaveCountRules =
-        if (type == LeaveType.ANNUAL) settings.annual.rules else settings.family.rules
+        when (type) {
+            LeaveType.ANNUAL -> settings.annual.rules
+            LeaveType.FAMILY -> settings.family.rules
+            // SKS dihitung sesuai jumlah hari kalender di surat.
+            LeaveType.SICK -> LeaveCountRules(excludeOffDays = false, excludeHolidays = false, excludeCutiBersama = false)
+        }
 
     // ---------------------------------------------------------------- Cuti tahunan
 
@@ -447,6 +458,10 @@ class CalendarEngine(
                     }
                 }
                 if (!cfg.policyConfirmed) warnings += "Kebijakan siklus cuti family belum dikonfirmasi. Perhitungan bersifat perkiraan."
+            }
+            LeaveType.SICK -> {
+                // Tidak ada batas jatah; SKS tidak mengurangi cuti tahunan/family.
+                if (days > 14) warnings += "SKS lebih dari 14 hari — pastikan tanggal sudah benar."
             }
         }
         return LeaveValidation(days, errors, warnings)

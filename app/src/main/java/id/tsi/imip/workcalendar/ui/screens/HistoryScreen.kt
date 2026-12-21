@@ -77,20 +77,23 @@ fun HistoryScreen(vm: AppViewModel, onDayClick: (java.time.LocalDate) -> Unit) {
             if (tab == 0) {
                 item {
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        listOf("Semua", "Tahunan", "Family").forEachIndexed { i, label ->
+                        listOf("Semua", "Tahunan", "Family", "SKS").forEachIndexed { i, label ->
                             FilterChip(selected = filter == i, onClick = { filter = i }, label = { Text(label) })
                         }
                     }
                 }
                 val list = engine.leaves
-                    .filter { filter == 0 || (filter == 1 && it.type == LeaveType.ANNUAL) || (filter == 2 && it.type == LeaveType.FAMILY) }
+                    .filter {
+                        filter == 0 || (filter == 1 && it.type == LeaveType.ANNUAL) ||
+                            (filter == 2 && it.type == LeaveType.FAMILY) || (filter == 3 && it.type == LeaveType.SICK)
+                    }
                     .sortedByDescending { it.startDate }
-                if (list.isEmpty()) item { EmptyText("Belum ada riwayat pengambilan cuti.") }
+                if (list.isEmpty()) item { EmptyText("Belum ada riwayat cuti atau SKS.") }
                 val byYear = list.groupBy { it.startDate.year }
                 byYear.forEach { (y, recs) ->
                     item(key = "h$y") {
                         Text(
-                            "$y • Tahunan ${recs.filter { it.type == LeaveType.ANNUAL }.sumOf { it.days }} hari • Family ${recs.filter { it.type == LeaveType.FAMILY }.sumOf { it.days }} hari",
+                            "$y • Tahunan ${recs.filter { it.type == LeaveType.ANNUAL }.sumOf { it.days }} hari • Family ${recs.filter { it.type == LeaveType.FAMILY }.sumOf { it.days }} hari • SKS ${recs.filter { it.type == LeaveType.SICK }.sumOf { it.days }} hari",
                             style = MaterialTheme.typography.titleSmall,
                         )
                     }

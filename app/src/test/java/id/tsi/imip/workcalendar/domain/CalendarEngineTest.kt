@@ -249,4 +249,17 @@ class CalendarEngineTest {
         assertEquals(ShiftSlot.PAGI_2, e.shiftFor(d("2026-12-29")).slot)
         assertEquals(ShiftSlot.REGULAR, e.shiftFor(d("2026-11-30")).slot)   // sebelum jadwal pertama: bawaan (OFF Selasa)
     }
+
+    @Test
+    fun sickLeaveDoesNotUseQuota() {
+        val sks = LeaveRecord(1, LeaveType.SICK, d("2026-12-21"), d("2026-12-23"), 3)
+        val annual = LeaveRecord(2, LeaveType.ANNUAL, d("2026-03-02"), d("2026-03-08"), 6)
+        val e = engine(leaves = listOf(sks, annual))
+        assertEquals(DayStatus.SICK_LEAVE, e.dayInfo(d("2026-12-22")).status)   // Selasa OFF tertimpa SKS
+        assertEquals(6, e.annualSummary(d("2026-12-22")).remaining)            // jatah tahunan tidak berkurang
+        assertEquals(3, e.countLeaveDays(d("2026-12-21"), d("2026-12-23"), e.rulesFor(LeaveType.SICK))) // hari kalender
+        assertTrue(e.validateLeave(LeaveType.SICK, d("2026-12-28"), d("2026-12-29")).ok)
+        assertFalse(e.validateLeave(LeaveType.SICK, d("2026-12-23"), d("2026-12-24")).ok)  // bentrok
+        assertEquals(3, e.payrollSummary(d("2026-12-22")).sickDays)
+    }
 }

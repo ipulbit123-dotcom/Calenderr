@@ -143,6 +143,7 @@ class WorkWidget : GlanceAppWidget() {
         DayStatus.OFF -> "OFF"
         DayStatus.SPL -> "SPL"
         DayStatus.ANNUAL_LEAVE, DayStatus.FAMILY_LEAVE -> "CUTI"
+        DayStatus.SICK_LEAVE -> "SKS"
         DayStatus.NATIONAL_HOLIDAY, DayStatus.RELIGIOUS_HOLIDAY, DayStatus.CUTI_BERSAMA, DayStatus.COMPANY_HOLIDAY -> "LBR"
         DayStatus.WORK -> if (di.shift.plan.pattern == ShiftPattern.REGULAR) "" else di.shift.slot.code
     }

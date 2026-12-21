@@ -157,7 +157,7 @@ fun SmallBadge(text: String, color: Color) {
 fun StatusLegend(modifier: Modifier = Modifier) {
     val items = listOf(
         DayStatus.WORK, DayStatus.OFF, DayStatus.SPL, DayStatus.NATIONAL_HOLIDAY,
-        DayStatus.RELIGIOUS_HOLIDAY, DayStatus.ANNUAL_LEAVE, DayStatus.FAMILY_LEAVE,
+        DayStatus.RELIGIOUS_HOLIDAY, DayStatus.ANNUAL_LEAVE, DayStatus.FAMILY_LEAVE, DayStatus.SICK_LEAVE,
     )
     FlowRow(
         modifier = modifier.fillMaxWidth(),

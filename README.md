@@ -63,7 +63,9 @@ Lewat terminal: `./gradlew testDebugUnitTest assembleDebug`
 **Tekan sebuah tanggal** di kalender untuk: melihat status & keterangan, **Tambah SPL** (dengan jam), **Jadikan OFF**,
 **Jadikan hari kerja** (kerja tambahan), **Kembalikan reguler**, **Tambah catatan**, atau **Catat cuti**.
 
-Warna kalender: 🟩 Hari kerja · 🟦 OFF · 🟪 SPL · 🟥 Tanggal merah · 🟧 Hari raya · 🟨 Cuti tahunan · 🩷 Cuti family.
+Warna kalender: 🟩 Hari kerja · 🟦 OFF · 🟪 SPL · 🟥 Tanggal merah · 🟧 Hari raya · 🟨 Cuti tahunan · 🩷 Cuti family · 🩵 Sakit (SKS).
+
+**SKS (Surat Keterangan Sakit)**: tekan tanggal di kalender › *Tambah SKS*, isi tanggal mulai–selesai sesuai surat dan keterangan (diagnosa/klinik). SKS tidak memotong jatah cuti, tampil di Riwayat (filter SKS) dan di ringkasan periode gaji.
 Titik kecil di bawah tanggal = ada catatan, hak cuti family baru, atau libur yang tertimpa jadwal lain.
 
 **Periode gaji (tutup buku)**: default tanggal 20 → satu periode = 21 bulan lalu s.d. 20 bulan ini
@@ -104,7 +106,7 @@ Simpan di Google Drive/WhatsApp agar aman. **Restore data** memulihkan dari file
 
 ## 8. Pengujian
 Logika inti (status hari, OFF/SPL, perhitungan cuti tahunan & family, statistik, perkiraan libur) diuji di
-`app/src/test/.../CalendarEngineTest.kt` — 20 test, dijalankan otomatis oleh workflow GitHub sebelum APK dibuat.
+`app/src/test/.../CalendarEngineTest.kt` — 21 test, dijalankan otomatis oleh workflow GitHub sebelum APK dibuat.
 
 ## Struktur project
 ```

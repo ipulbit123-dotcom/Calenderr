@@ -315,12 +315,12 @@ fun HomeScreen(
 
             // ---------------------------------------------------------- Cuti mendatang
             if (leaves.isNotEmpty()) {
-                item { SectionTitle("Cuti terjadwal") }
+                item { SectionTitle("Cuti & SKS terjadwal") }
                 item {
                     SectionCard {
                         leaves.forEachIndexed { i, l ->
                             if (i > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                            val c = if (l.type == LeaveType.ANNUAL) DayStatus.ANNUAL_LEAVE.color else DayStatus.FAMILY_LEAVE.color
+                            val c = l.type.color
                             DateRow(
                                 date = l.startDate,
                                 color = c,

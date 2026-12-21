@@ -18,6 +18,7 @@ import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.EventBusy
 import androidx.compose.material.icons.outlined.NoteAdd
+import androidx.compose.material.icons.outlined.LocalHospital
 import androidx.compose.material.icons.outlined.Restore
 import androidx.compose.material.icons.outlined.Schedule
 import androidx.compose.material.icons.outlined.Work
@@ -52,6 +53,7 @@ import id.tsi.imip.workcalendar.domain.shortDate
 import id.tsi.imip.workcalendar.ui.AppViewModel
 import id.tsi.imip.workcalendar.ui.components.SmallBadge
 import id.tsi.imip.workcalendar.ui.components.StatusChip
+import id.tsi.imip.workcalendar.ui.theme.color
 import java.time.LocalDate
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -85,6 +87,7 @@ fun DayDetailContent(vm: AppViewModel, date: LocalDate) {
     var noteDialog by remember { mutableStateOf<DayNote?>(null) }
     var newNote by remember { mutableStateOf(false) }
     var leaveDialog by remember { mutableStateOf(false) }
+    var leaveType by remember { mutableStateOf(LeaveType.ANNUAL) }
     var confirmDeleteLeave by remember { mutableStateOf(false) }
 
     Text(date.fullDate(), style = MaterialTheme.typography.titleLarge)
@@ -110,10 +113,10 @@ fun DayDetailContent(vm: AppViewModel, date: LocalDate) {
     }
 
     info.leave?.let { l ->
-        Section("Cuti")
+        Section(if (l.type == LeaveType.SICK) "Surat Keterangan Sakit" else "Cuti")
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
-                Text("${l.type.label} • ${l.days} hari", style = MaterialTheme.typography.bodyMedium)
+                Text("${l.type.label} • ${l.days} hari", style = MaterialTheme.typography.bodyMedium, color = l.type.color)
                 Text("${l.startDate.shortDate()} – ${l.endDate.shortDate()}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 if (l.note.isNotBlank()) Text(l.note, style = MaterialTheme.typography.bodySmall)
             }
@@ -166,7 +169,8 @@ fun DayDetailContent(vm: AppViewModel, date: LocalDate) {
         }
         AssistChip(onClick = { newNote = true }, label = { Text("Tambah catatan") }, leadingIcon = { Icon(Icons.Outlined.NoteAdd, null) })
         if (info.leave == null) {
-            AssistChip(onClick = { leaveDialog = true }, label = { Text("Catat cuti") }, leadingIcon = { Icon(Icons.Outlined.BeachAccess, null) })
+            AssistChip(onClick = { leaveType = LeaveType.ANNUAL; leaveDialog = true }, label = { Text("Catat cuti") }, leadingIcon = { Icon(Icons.Outlined.BeachAccess, null) })
+            AssistChip(onClick = { leaveType = LeaveType.SICK; leaveDialog = true }, label = { Text("Tambah SKS") }, leadingIcon = { Icon(Icons.Outlined.LocalHospital, null) })
         }
     }
 
@@ -177,12 +181,12 @@ fun DayDetailContent(vm: AppViewModel, date: LocalDate) {
         NoteDialog(vm, date, noteDialog) { newNote = false; noteDialog = null }
     }
     if (leaveDialog) {
-        LeaveDialog(vm, info.leave?.type ?: LeaveType.ANNUAL, date, info.leave) { leaveDialog = false }
+        LeaveDialog(vm, info.leave?.type ?: leaveType, date, info.leave) { leaveDialog = false }
     }
     if (confirmDeleteLeave && info.leave != null) {
         val l = info.leave
         ConfirmDialog(
-            "Hapus catatan cuti?",
+            if (l.type == LeaveType.SICK) "Hapus catatan SKS?" else "Hapus catatan cuti?",
             "${l.type.label} ${l.startDate.shortDate()} – ${l.endDate.shortDate()} (${l.days} hari) akan dihapus dan sisa cuti dihitung ulang.",
             onConfirm = { vm.deleteLeave(l) },
             onDismiss = { confirmDeleteLeave = false },
