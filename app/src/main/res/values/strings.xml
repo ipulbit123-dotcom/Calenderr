@@ -1,5 +1,5 @@
 <resources>
     <string name="app_name">IMIP Kalender</string>
     <string name="widget_name">IMIP Kalender</string>
-    <string name="widget_description">IMIP Kalender: status hari ini (Kerja/OFF/SPL/Libur/Cuti), jadwal berikutnya, dan sisa cuti</string>
+    <string name="widget_description">Kalender periode gaji (21–20) dengan status hari, kode shift, SPL, dan sisa cuti</string>
 </resources>
