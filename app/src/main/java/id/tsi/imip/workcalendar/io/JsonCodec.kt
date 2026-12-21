@@ -149,6 +149,7 @@ object JsonCodec {
         .put("location", s.location)
         .put("workStartDate", s.workStartDate?.toString() ?: "")
         .put("offDays", JSONArray(s.offDays.map { it.name }))
+        .put("payrollCutoffDay", s.payrollCutoffDay)
         .put("nationalHolidayIsOff", s.nationalHolidayIsOff)
         .put("cutiBersamaIsOff", s.cutiBersamaIsOff)
         .put("themeMode", s.themeMode.name)
@@ -177,6 +178,7 @@ object JsonCodec {
             location = o.optString("location").ifBlank { d.location },
             workStartDate = date(o.optString("workStartDate")),
             offDays = off?.let { arr -> (0 until arr.length()).mapNotNull { runCatching { DayOfWeek.valueOf(arr.getString(it)) }.getOrNull() }.toSet() } ?: d.offDays,
+            payrollCutoffDay = o.optInt("payrollCutoffDay", d.payrollCutoffDay),
             nationalHolidayIsOff = o.optBoolean("nationalHolidayIsOff", d.nationalHolidayIsOff),
             cutiBersamaIsOff = o.optBoolean("cutiBersamaIsOff", d.cutiBersamaIsOff),
             themeMode = runCatching { ThemeMode.valueOf(o.optString("themeMode")) }.getOrDefault(d.themeMode),

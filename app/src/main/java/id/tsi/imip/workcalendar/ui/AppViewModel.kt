@@ -48,6 +48,8 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     val visibleMonth = MutableStateFlow(YearMonth.now(AppTime.zone))
     val selectedDate = MutableStateFlow(AppTime.today())
+    /** Tab aktif di layar Riwayat: 0 cuti, 1 periode gaji, 2 statistik. */
+    val historyTab = MutableStateFlow(0)
 
     private val _messages = MutableSharedFlow<String>(extraBufferCapacity = 8)
     val messages = _messages.asSharedFlow()

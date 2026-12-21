@@ -59,6 +59,7 @@ fun HomeScreen(
     onSearch: () -> Unit,
     onOpenSettings: () -> Unit,
     onOpenLeave: () -> Unit,
+    onOpenPayroll: () -> Unit,
 ) {
     val engine by vm.engine.collectAsStateWithLifecycle()
     val settings = engine.settings
@@ -71,6 +72,7 @@ fun HomeScreen(
     val stats = remember(engine, month) { engine.monthStats(month) }
     val holidays = remember(engine, today) { engine.upcomingHolidays(today, 5) }
     val leaves = engine.upcomingLeaves(today).take(3)
+    val payroll = remember(engine, today) { engine.payrollSummary(today) }
 
     ScreenScaffold(
         title = "Beranda",
@@ -144,6 +146,12 @@ fun HomeScreen(
                         }
                     }
                 }
+            }
+
+            // Periode gaji (tutup buku)
+            item {
+                PayrollCard(payroll, settings.payrollCutoffDay, showEntries = false, onDayClick = onDayClick,
+                    action = { TextButton(onClick = onOpenPayroll) { Text("Rincian") } })
             }
 
             // B. Ringkasan cuti

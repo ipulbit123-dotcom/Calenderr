@@ -176,4 +176,40 @@ class CalendarEngineTest {
         assertEquals(1, st.holidayOff)
         assertEquals(31 - 5 - 1, st.work)
     }
+
+    @Test
+    fun payrollPeriodCutoff20() {
+        val e = engine()
+        assertEquals(d("2026-11-21") to d("2026-12-20"), e.payrollPeriod(d("2026-12-20")))
+        assertEquals(d("2026-12-21") to d("2027-01-20"), e.payrollPeriod(d("2026-12-21")))
+        assertEquals(d("2026-12-21") to d("2027-01-20"), e.payrollPeriod(d("2027-01-05")))
+        assertEquals(d("2027-01-21") to d("2027-02-20"), e.payrollPeriodFor(YearMonth.of(2027, 2)))
+    }
+
+    @Test
+    fun payrollSplTotals() {
+        val spl = listOf(
+            ScheduleEntry(1, d("2026-12-20"), ScheduleType.SPL, "SPL", startTime = "07.00", endTime = "15.00"), // periode lalu
+            ScheduleEntry(2, d("2026-12-22"), ScheduleType.SPL, "SPL", startTime = "07.30", endTime = "16.00"), // 8j30
+            ScheduleEntry(3, d("2027-01-05"), ScheduleType.SPL, "SPL", startTime = "19:00", endTime = "07:00"), // 12j lewat malam
+            ScheduleEntry(4, d("2027-01-20"), ScheduleType.SPL, "SPL"), // tanpa jam
+        )
+        val p = engine(schedules = spl).payrollSummary(d("2026-12-25"))
+        assertEquals(3, p.splDays)
+        assertEquals(8 * 60 + 30 + 12 * 60, p.totalMinutes)
+        assertEquals(1, p.entriesWithoutTime)
+        assertEquals(YearMonth.of(2027, 1), p.payMonth)
+    }
+
+    @Test
+    fun splTimeParsing() {
+        assertEquals("07.30", SplTime.normalize("7.30"))
+        assertEquals("07.30", SplTime.normalize("07:30"))
+        assertEquals("07.30", SplTime.normalize("0730"))
+        assertEquals("16.00", SplTime.normalize("16"))
+        assertEquals("08.05", SplTime.normalize("8,05"))
+        assertNull(SplTime.parse("25.00"))
+        assertNull(SplTime.parse("7.75"))
+        assertEquals(90, SplTime.durationMinutes("07.00", "08.30"))
+    }
 }

@@ -53,11 +53,12 @@ private data class WidgetData(
     val nextText: String?,
     val annualLeft: Int,
     val familyLeft: Int?,
+    val splText: String,
 )
 
 class WorkWidget : GlanceAppWidget() {
 
-    override val sizeMode: SizeMode = SizeMode.Responsive(setOf(SMALL, WIDE))
+    override val sizeMode: SizeMode = SizeMode.Responsive(setOf(SMALL, WIDE, TALL))
 
     override suspend fun provideGlance(context: Context, id: GlanceId) {
         val data = loadData(context)
@@ -93,12 +94,16 @@ class WorkWidget : GlanceAppWidget() {
             nextText = next?.let { "${it.date.format(DateTimeFormatter.ofPattern("EEE", ID_LOCALE))}, ${it.date.dayMonth()} • ${it.status.label}" },
             annualLeft = engine.annualSummary(today).remaining,
             familyLeft = if (family.available) family.remaining else null,
+            splText = engine.payrollSummary(today).let { p ->
+                "SPL periode gaji: ${p.splDays} hari • ${p.totalMinutes / 60} jam" + if (p.totalMinutes % 60 != 0) " ${p.totalMinutes % 60} mnt" else ""
+            },
         )
     }
 
     companion object {
         private val SMALL = DpSize(110.dp, 110.dp)
         private val WIDE = DpSize(240.dp, 110.dp)
+        private val TALL = DpSize(240.dp, 180.dp)
 
         /** Memperbarui semua widget yang terpasang. */
         suspend fun refresh(context: Context) {
@@ -123,6 +128,7 @@ private fun statusColor(s: DayStatus) = Color(s.argb)
 @Composable
 private fun WidgetContent(d: WidgetData) {
     val wide = LocalSize.current.width >= 220.dp
+    val tall = LocalSize.current.height >= 170.dp
     val sc = statusColor(d.status)
     Column(
         modifier = GlanceModifier
@@ -134,7 +140,7 @@ private fun WidgetContent(d: WidgetData) {
     ) {
         Row(modifier = GlanceModifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Box(
-                modifier = GlanceModifier.size(if (wide) 56.dp else 44.dp).background(fixed(sc.copy(alpha = 0.18f))).cornerRadius(14.dp),
+                modifier = GlanceModifier.size(if (tall) 56.dp else 44.dp).background(fixed(sc.copy(alpha = 0.18f))).cornerRadius(14.dp),
                 contentAlignment = Alignment.Center,
             ) {
                 Text(d.dayNumber, style = TextStyle(color = TEXT, fontSize = if (wide) 22.sp else 18.sp, fontWeight = FontWeight.Bold))
@@ -146,12 +152,20 @@ private fun WidgetContent(d: WidgetData) {
                 if (wide) Text(d.dateText, style = TextStyle(color = MUTED, fontSize = 12.sp), maxLines = 1)
             }
         }
-        Spacer(GlanceModifier.height(8.dp))
-        if (wide) {
+        Spacer(GlanceModifier.height(if (tall) 8.dp else 4.dp))
+        if (wide && !tall) {
+            Text(d.detail, style = TextStyle(color = TEXT, fontSize = 13.sp), maxLines = 1)
+            Text(d.splText, style = TextStyle(color = fixed(statusColor(DayStatus.SPL)), fontSize = 12.sp), maxLines = 1)
+            Text(
+                "Sisa cuti: tahunan ${d.annualLeft} hr" + (d.familyLeft?.let { " • family $it hr" } ?: ""),
+                style = TextStyle(color = MUTED, fontSize = 12.sp), maxLines = 1,
+            )
+        } else if (wide) {
             Text(d.detail, style = TextStyle(color = TEXT, fontSize = 13.sp), maxLines = 1)
             if (d.nextText != null) {
                 Text("Berikutnya: ${d.nextText}", style = TextStyle(color = MUTED, fontSize = 12.sp), maxLines = 1)
             }
+            Text(d.splText, style = TextStyle(color = fixed(statusColor(DayStatus.SPL)), fontSize = 12.sp), maxLines = 1)
             Spacer(GlanceModifier.height(8.dp))
             Row(modifier = GlanceModifier.fillMaxWidth()) {
                 Pill("Cuti tahunan", "${d.annualLeft} hr", statusColor(DayStatus.ANNUAL_LEAVE), GlanceModifier.defaultWeight())

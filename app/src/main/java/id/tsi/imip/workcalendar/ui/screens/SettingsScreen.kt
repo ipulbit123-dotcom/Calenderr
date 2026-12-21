@@ -169,6 +169,11 @@ fun SettingsScreen(vm: AppViewModel, onOpenHolidays: () -> Unit) {
                         "Perubahan OFF per tanggal, kerja tambahan, dan SPL diatur dengan menekan tanggal di Kalender.",
                         style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
+                    StepperRow(
+                        "Tanggal tutup buku gaji", s.payrollCutoffDay, 1..28,
+                        { v -> vm.updateSettings { it.copy(payrollCutoffDay = v) } },
+                        subtitle = "Periode gaji: tgl ${s.payrollCutoffDay + 1} s.d. tgl ${s.payrollCutoffDay} bulan berikutnya",
+                    )
                     SwitchRow(
                         "Libur nasional & hari raya = tidak masuk kerja", s.nationalHolidayIsOff,
                         { v -> vm.updateSettings { it.copy(nationalHolidayIsOff = v) } },

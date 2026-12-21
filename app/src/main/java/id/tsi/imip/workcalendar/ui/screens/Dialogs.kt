@@ -33,13 +33,13 @@ import id.tsi.imip.workcalendar.domain.HolidaySource
 import id.tsi.imip.workcalendar.domain.HolidayStatus
 import id.tsi.imip.workcalendar.domain.LeaveType
 import id.tsi.imip.workcalendar.domain.ScheduleType
+import id.tsi.imip.workcalendar.domain.SplTime
 import id.tsi.imip.workcalendar.domain.fullDate
 import id.tsi.imip.workcalendar.ui.AppViewModel
 import id.tsi.imip.workcalendar.ui.components.DateField
 import id.tsi.imip.workcalendar.ui.components.InfoBanner
 import java.time.LocalDate
 
-private val TIME_RE = Regex("^([01]?\\d|2[0-3]):[0-5]\\d$")
 
 /** Dialog catat/ubah cuti dengan validasi langsung. */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -100,36 +100,52 @@ fun LeaveDialog(
     )
 }
 
-/** Dialog tambah/ubah SPL. */
+/** Dialog tambah/ubah SPL. Jam ditulis dengan titik, contoh 07.30 (":" juga diterima). */
 @Composable
 fun SplDialog(vm: AppViewModel, date: LocalDate, existing: ScheduleEntry? = null, onDismiss: () -> Unit) {
     var title by remember { mutableStateOf(existing?.title ?: "SPL") }
-    var startTime by remember { mutableStateOf(existing?.startTime ?: "") }
-    var endTime by remember { mutableStateOf(existing?.endTime ?: "") }
+    var startTime by remember { mutableStateOf(existing?.startTime?.let { SplTime.normalize(it) } ?: "") }
+    var endTime by remember { mutableStateOf(existing?.endTime?.let { SplTime.normalize(it) } ?: "") }
     var note by remember { mutableStateOf(existing?.note ?: "") }
-    val startOk = startTime.isBlank() || TIME_RE.matches(startTime)
-    val endOk = endTime.isBlank() || TIME_RE.matches(endTime)
+    val startOk = startTime.isBlank() || SplTime.parse(startTime) != null
+    val endOk = endTime.isBlank() || SplTime.parse(endTime) != null
+    val duration = SplTime.durationMinutes(startTime, endTime)
 
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(if (existing == null) "Tambah SPL" else "Ubah SPL") },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text(date.fullDate(), style = MaterialTheme.typography.bodyMedium)
                 OutlinedTextField(title, { title = it }, label = { Text("Judul / keterangan SPL") }, singleLine = true, modifier = Modifier.fillMaxWidth())
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     OutlinedTextField(
-                        startTime, { startTime = it.take(5) }, label = { Text("Mulai (HH:mm)") }, singleLine = true,
-                        isError = !startOk, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                        startTime, { startTime = it.filter { c -> c.isDigit() || c == '.' || c == ',' || c == ':' }.take(5) },
+                        label = { Text("Mulai") }, placeholder = { Text("07.30") }, singleLine = true,
+                        isError = !startOk, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                         modifier = Modifier.weight(1f),
                     )
                     OutlinedTextField(
-                        endTime, { endTime = it.take(5) }, label = { Text("Selesai (HH:mm)") }, singleLine = true,
-                        isError = !endOk, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                        endTime, { endTime = it.filter { c -> c.isDigit() || c == '.' || c == ',' || c == ':' }.take(5) },
+                        label = { Text("Selesai") }, placeholder = { Text("16.00") }, singleLine = true,
+                        isError = !endOk, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                         modifier = Modifier.weight(1f),
                     )
                 }
-                if (!startOk || !endOk) Text("Format jam harus HH:mm, contoh 07:00", color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
+                when {
+                    !startOk || !endOk -> Text(
+                        "Tulis jam dengan titik, contoh 07.30 atau 0730.",
+                        color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall,
+                    )
+                    duration != null -> Text(
+                        "Durasi SPL: ${SplTime.formatDuration(duration)}",
+                        color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.titleSmall,
+                    )
+                    else -> Text(
+                        "Isi jam mulai & selesai agar total jam SPL per periode gaji terhitung.",
+                        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
                 OutlinedTextField(note, { note = it }, label = { Text("Catatan (opsional)") }, modifier = Modifier.fillMaxWidth())
                 Text(
                     "SPL dicatat terpisah dan tidak dianggap sebagai hari OFF.",
@@ -140,8 +156,12 @@ fun SplDialog(vm: AppViewModel, date: LocalDate, existing: ScheduleEntry? = null
         },
         confirmButton = {
             TextButton(enabled = startOk && endOk, onClick = {
-                val entry = (existing ?: ScheduleEntry(date = date, type = ScheduleType.SPL))
-                    .copy(title = title.trim(), startTime = startTime.trim(), endTime = endTime.trim(), note = note.trim())
+                val entry = (existing ?: ScheduleEntry(date = date, type = ScheduleType.SPL)).copy(
+                    title = title.trim(),
+                    startTime = SplTime.normalize(startTime),
+                    endTime = SplTime.normalize(endTime),
+                    note = note.trim(),
+                )
                 vm.saveSchedule(entry)
                 onDismiss()
             }) { Text("Simpan") }

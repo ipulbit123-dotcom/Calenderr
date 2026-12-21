@@ -94,6 +94,8 @@ data class AppSettings(
     val location: String = "IMIP, Morowali",
     val workStartDate: LocalDate? = null,
     val offDays: Set<DayOfWeek> = setOf(DayOfWeek.TUESDAY),
+    /** Tanggal tutup buku gaji: periode = (tgl+1) bulan lalu s.d. tgl ini bulan berjalan. */
+    val payrollCutoffDay: Int = 20,
     /** Libur nasional/hari raya dianggap tidak masuk kerja. */
     val nationalHolidayIsOff: Boolean = true,
     /** Cuti bersama dianggap tidak masuk kerja (untuk swasta sifatnya opsional). */

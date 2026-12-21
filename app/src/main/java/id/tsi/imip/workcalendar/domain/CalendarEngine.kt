@@ -91,6 +91,19 @@ data class FamilySummary(
     val remaining: Int get() = if (available) (quota - used).coerceAtLeast(0) else 0
 }
 
+/** Ringkasan SPL dalam satu periode gaji (tutup buku). */
+data class PayrollSummary(
+    val start: LocalDate,
+    val end: LocalDate,
+    val splEntries: List<ScheduleEntry>,
+    val splDays: Int,
+    val totalMinutes: Int,
+    val entriesWithoutTime: Int,
+) {
+    /** Periode diberi nama sesuai bulan tutup buku (bulan tanggal akhir). */
+    val payMonth: YearMonth get() = YearMonth.from(end)
+}
+
 data class LeaveValidation(val days: Int, val errors: List<String>, val warnings: List<String>) {
     val ok: Boolean get() = errors.isEmpty()
 }
@@ -242,6 +255,35 @@ class CalendarEngine(
 
     fun upcomingLeaves(from: LocalDate): List<LeaveRecord> =
         leaves.filter { !it.endDate.isBefore(from) }.sortedBy { it.startDate }
+
+    // ---------------------------------------------------------------- Periode gaji (tutup buku)
+
+    private fun cutoff(): Int = settings.payrollCutoffDay.coerceIn(1, 28)
+
+    /** Periode gaji yang memuat [date]. Contoh tutup buku 20: 21 Des – 20 Jan. */
+    fun payrollPeriod(date: LocalDate): Pair<LocalDate, LocalDate> {
+        val c = cutoff()
+        val endMonth = if (date.dayOfMonth > c) YearMonth.from(date).plusMonths(1) else YearMonth.from(date)
+        val end = endMonth.atDay(c)
+        val start = endMonth.minusMonths(1).atDay(c).plusDays(1)
+        return start to end
+    }
+
+    /** Periode gaji yang ditutup pada bulan [payMonth]. */
+    fun payrollPeriodFor(payMonth: YearMonth): Pair<LocalDate, LocalDate> = payrollPeriod(payMonth.atDay(cutoff()))
+
+    fun payrollSummary(date: LocalDate): PayrollSummary {
+        val (s, e) = payrollPeriod(date)
+        val spl = schedules.filter { it.type == ScheduleType.SPL && !it.date.isBefore(s) && !it.date.isAfter(e) }
+            .sortedWith(compareBy({ it.date }, { it.startTime }))
+        var minutes = 0
+        var noTime = 0
+        spl.forEach { entry ->
+            val m = SplTime.durationMinutes(entry.startTime, entry.endTime)
+            if (m == null) noTime++ else minutes += m
+        }
+        return PayrollSummary(s, e, spl, spl.map { it.date }.distinct().size, minutes, noTime)
+    }
 
     // ---------------------------------------------------------------- Hitung hari cuti
 

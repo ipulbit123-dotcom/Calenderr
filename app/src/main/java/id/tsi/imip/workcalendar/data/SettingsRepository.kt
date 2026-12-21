@@ -37,6 +37,7 @@ class SettingsRepository(private val context: Context) {
         val PHOTO_VER = longPreferencesKey("profile_photo_version")
         val WORK_START = stringPreferencesKey("work_start")
         val OFF_DAYS = stringSetPreferencesKey("off_days")
+        val PAYROLL_CUTOFF = intPreferencesKey("payroll_cutoff")
         val HOLIDAY_OFF = booleanPreferencesKey("holiday_is_off")
         val CUTI_BERSAMA_OFF = booleanPreferencesKey("cuti_bersama_is_off")
         val THEME = stringPreferencesKey("theme")
@@ -108,6 +109,7 @@ class SettingsRepository(private val context: Context) {
             location = p[K.LOCATION]?.takeIf { it.isNotBlank() } ?: d.location,
             workStartDate = p[K.WORK_START]?.let { runCatching { LocalDate.parse(it) }.getOrNull() },
             offDays = p[K.OFF_DAYS]?.mapNotNull { runCatching { DayOfWeek.valueOf(it) }.getOrNull() }?.toSet() ?: d.offDays,
+            payrollCutoffDay = p[K.PAYROLL_CUTOFF] ?: d.payrollCutoffDay,
             nationalHolidayIsOff = p[K.HOLIDAY_OFF] ?: d.nationalHolidayIsOff,
             cutiBersamaIsOff = p[K.CUTI_BERSAMA_OFF] ?: d.cutiBersamaIsOff,
             themeMode = p[K.THEME]?.let { runCatching { ThemeMode.valueOf(it) }.getOrNull() } ?: d.themeMode,
@@ -156,6 +158,7 @@ class SettingsRepository(private val context: Context) {
         p[K.LOCATION] = s.location
         if (s.workStartDate != null) p[K.WORK_START] = s.workStartDate.toString() else p.remove(K.WORK_START)
         p[K.OFF_DAYS] = s.offDays.map { it.name }.toSet()
+        p[K.PAYROLL_CUTOFF] = s.payrollCutoffDay
         p[K.HOLIDAY_OFF] = s.nationalHolidayIsOff
         p[K.CUTI_BERSAMA_OFF] = s.cutiBersamaIsOff
         p[K.THEME] = s.themeMode.name

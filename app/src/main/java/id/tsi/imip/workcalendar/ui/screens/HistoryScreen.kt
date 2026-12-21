@@ -41,6 +41,7 @@ import id.tsi.imip.workcalendar.domain.ID_LOCALE
 import id.tsi.imip.workcalendar.domain.LeaveType
 import id.tsi.imip.workcalendar.domain.MonthStats
 import id.tsi.imip.workcalendar.domain.shortDate
+import id.tsi.imip.workcalendar.domain.label
 import id.tsi.imip.workcalendar.ui.AppViewModel
 import id.tsi.imip.workcalendar.ui.components.EmptyText
 import id.tsi.imip.workcalendar.ui.components.ScreenScaffold
@@ -54,10 +55,11 @@ import java.time.format.TextStyle
 @Composable
 fun HistoryScreen(vm: AppViewModel, onDayClick: (java.time.LocalDate) -> Unit) {
     val engine by vm.engine.collectAsStateWithLifecycle()
-    var tab by rememberSaveable { mutableIntStateOf(0) }
+    val tab by vm.historyTab.collectAsStateWithLifecycle()
     var filter by rememberSaveable { mutableIntStateOf(0) } // 0 semua, 1 tahunan, 2 family
     var year by rememberSaveable { mutableIntStateOf(AppTime.today().year) }
     var deleting by remember { mutableStateOf<LeaveRecord?>(null) }
+    var payOffset by rememberSaveable { mutableIntStateOf(0) }
 
     ScreenScaffold(title = "Riwayat & Statistik") { padding ->
         LazyColumn(
@@ -67,8 +69,8 @@ fun HistoryScreen(vm: AppViewModel, onDayClick: (java.time.LocalDate) -> Unit) {
         ) {
             item {
                 SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
-                    listOf("Riwayat Cuti", "Statistik").forEachIndexed { i, label ->
-                        SegmentedButton(selected = tab == i, onClick = { tab = i }, shape = SegmentedButtonDefaults.itemShape(i, 2)) { Text(label) }
+                    listOf("Cuti", "Periode Gaji", "Statistik").forEachIndexed { i, label ->
+                        SegmentedButton(selected = tab == i, onClick = { vm.historyTab.value = i }, shape = SegmentedButtonDefaults.itemShape(i, 3)) { Text(label, maxLines = 1) }
                     }
                 }
             }
@@ -95,6 +97,27 @@ fun HistoryScreen(vm: AppViewModel, onDayClick: (java.time.LocalDate) -> Unit) {
                     items(recs, key = { it.id }) { r ->
                         LeaveItem(r, onOpen = { onDayClick(r.startDate) }, onEdit = null, onDelete = { deleting = r })
                     }
+                }
+            } else if (tab == 1) {
+                val current = engine.payrollSummary(AppTime.today()).payMonth
+                val shown = current.plusMonths(payOffset.toLong())
+                val p = engine.payrollSummary(engine.payrollPeriodFor(shown).second)
+                item {
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                        IconButton(onClick = { payOffset-- }) { Icon(Icons.AutoMirrored.Outlined.KeyboardArrowLeft, contentDescription = "Periode sebelumnya") }
+                        Text(
+                            if (payOffset == 0) "Periode berjalan" else shown.label(),
+                            style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center, modifier = Modifier.weight(1f),
+                        )
+                        IconButton(onClick = { payOffset++ }) { Icon(Icons.AutoMirrored.Outlined.KeyboardArrowRight, contentDescription = "Periode berikutnya") }
+                    }
+                }
+                item { PayrollCard(p, engine.settings.payrollCutoffDay, showEntries = true, onDayClick = onDayClick) }
+                item {
+                    Text(
+                        "Durasi dihitung dari jam mulai–selesai tiap SPL (melewati tengah malam dihitung otomatis). Tanggal tutup buku bisa diubah di Pengaturan.",
+                        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
                 }
             } else {
                 item {

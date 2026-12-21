@@ -59,6 +59,11 @@ Lewat terminal: `./gradlew testDebugUnitTest assembleDebug`
 Warna kalender: 🟩 Hari kerja · 🟦 OFF · 🟪 SPL · 🟥 Tanggal merah · 🟧 Hari raya · 🟨 Cuti tahunan · 🩷 Cuti family.
 Titik kecil di bawah tanggal = ada catatan, hak cuti family baru, atau libur yang tertimpa jadwal lain.
 
+**Periode gaji (tutup buku)**: default tanggal 20 → satu periode = 21 bulan lalu s.d. 20 bulan ini
+(contoh 21 Des – 20 Jan = periode gaji Januari). Beranda menampilkan jumlah hari SPL dan total jam SPL periode berjalan;
+rincian per periode ada di **Riwayat › Periode Gaji**. Tanggal tutup buku bisa diubah di Pengaturan › Jadwal kerja.
+Jam SPL ditulis dengan **titik**, contoh `07.30` (bisa juga `0730`); SPL yang melewati tengah malam dihitung otomatis.
+
 **Pencarian** (ikon 🔍): cari nama libur, SPL, catatan, cuti, atau ketik tanggal seperti `17/8/2027`.
 
 **Widget layar utama**: tekan lama layar utama HP › *Widget* › cari **My Work Calendar** › seret
@@ -92,7 +97,7 @@ Simpan di Google Drive/WhatsApp agar aman. **Restore data** memulihkan dari file
 
 ## 8. Pengujian
 Logika inti (status hari, OFF/SPL, perhitungan cuti tahunan & family, statistik, perkiraan libur) diuji di
-`app/src/test/.../CalendarEngineTest.kt` — 14 test, dijalankan otomatis oleh workflow GitHub sebelum APK dibuat.
+`app/src/test/.../CalendarEngineTest.kt` — 17 test, dijalankan otomatis oleh workflow GitHub sebelum APK dibuat.
 
 ## Struktur project
 ```

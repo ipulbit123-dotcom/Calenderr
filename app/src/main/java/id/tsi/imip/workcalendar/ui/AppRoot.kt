@@ -119,6 +119,7 @@ fun AppRoot(vm: AppViewModel) {
                     onSearch = { nav.navigate("search") },
                     onOpenSettings = { nav.navigateTab(Tab.SETTINGS.route) },
                     onOpenLeave = { nav.navigateTab(Tab.LEAVE.route) },
+                    onOpenPayroll = { vm.historyTab.value = 1; nav.navigateTab(Tab.HISTORY.route) },
                 )
             }
             composable(Tab.CALENDAR.route) {
