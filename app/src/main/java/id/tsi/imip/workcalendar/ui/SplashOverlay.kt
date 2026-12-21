@@ -41,7 +41,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 /**
- * Animasi pembuka logo IMIP (±1,7 detik, ketuk untuk melewati):
+ * Animasi pembuka logo IMIP (±3,5 detik, ketuk untuk melewati):
  * 1) logo membesar + muncul, sekaligus tersapu dari kiri ke kanan mengikuti lengkung oranye;
  * 2) tulisan "KALENDER" naik dan muncul;
  * 3) layar memudar ke aplikasi.
@@ -57,14 +57,14 @@ fun SplashOverlay(onFinished: () -> Unit) {
     val screenAlpha = remember { Animatable(1f) }
 
     LaunchedEffect(Unit) {
-        val a = launch { logoAlpha.animateTo(1f, tween(380, easing = LinearOutSlowInEasing)) }
-        val b = launch { logoScale.animateTo(1f, spring(dampingRatio = Spring.DampingRatioLowBouncy, stiffness = Spring.StiffnessLow)) }
-        reveal.animateTo(1f, tween(720, easing = FastOutSlowInEasing))
-        val w1 = async { wordAlpha.animateTo(1f, tween(320)) }
-        val w2 = async { wordShift.animateTo(0f, tween(380, easing = FastOutSlowInEasing)) }
+        val a = launch { logoAlpha.animateTo(1f, tween(700, easing = LinearOutSlowInEasing)) }
+        val b = launch { logoScale.animateTo(1f, spring(dampingRatio = Spring.DampingRatioLowBouncy, stiffness = Spring.StiffnessVeryLow)) }
+        reveal.animateTo(1f, tween(1300, easing = FastOutSlowInEasing))
+        val w1 = async { wordAlpha.animateTo(1f, tween(600)) }
+        val w2 = async { wordShift.animateTo(0f, tween(700, easing = FastOutSlowInEasing)) }
         w1.await(); w2.await(); a.join(); b.join()
-        delay(450)
-        screenAlpha.animateTo(0f, tween(260))
+        delay(1100)
+        screenAlpha.animateTo(0f, tween(450))
         finish()
     }
 
