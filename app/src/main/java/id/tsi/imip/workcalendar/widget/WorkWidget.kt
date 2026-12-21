@@ -1,5 +1,7 @@
 package id.tsi.imip.workcalendar.widget
 
+import android.appwidget.AppWidgetManager
+import android.content.ComponentName
 import android.content.Context
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
@@ -105,6 +107,21 @@ class WorkWidget : GlanceAppWidget() {
         private val SMALL = DpSize(110.dp, 110.dp)
         private val WIDE = DpSize(240.dp, 110.dp)
         private val TALL = DpSize(240.dp, 180.dp)
+
+        /**
+         * Meminta launcher menyematkan widget langsung ke layar utama (Android 8+).
+         * Mengembalikan false jika launcher tidak mendukung.
+         */
+        fun requestPin(context: Context): Boolean {
+            val mgr = context.getSystemService(AppWidgetManager::class.java) ?: return false
+            if (!mgr.isRequestPinAppWidgetSupported) return false
+            return mgr.requestPinAppWidget(ComponentName(context, WorkWidgetReceiver::class.java), null, null)
+        }
+
+        fun installedCount(context: Context): Int {
+            val mgr = context.getSystemService(AppWidgetManager::class.java) ?: return 0
+            return mgr.getAppWidgetIds(ComponentName(context, WorkWidgetReceiver::class.java)).size
+        }
 
         /** Memperbarui semua widget yang terpasang. */
         suspend fun refresh(context: Context) {

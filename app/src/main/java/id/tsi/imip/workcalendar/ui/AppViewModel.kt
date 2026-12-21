@@ -117,6 +117,13 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     fun setProfilePhoto(uri: Uri) = launchSafe("Foto profil diperbarui") { repo.setProfilePhoto(uri) }
     fun removeProfilePhoto() = launchSafe("Foto profil dihapus") { repo.removeProfilePhoto() }
 
+    fun pinWidget() {
+        val ctx = getApplication<Application>()
+        if (!id.tsi.imip.workcalendar.widget.WorkWidget.requestPin(ctx)) {
+            msg("Launcher HP ini tidak mendukung pasang otomatis. Tambahkan manual: tekan lama layar utama › Widget › IMIP Kalender.")
+        }
+    }
+
     fun sendTestNotification() {
         val ctx = getApplication<Application>()
         if (!Notifications.canNotify(ctx)) {

@@ -27,6 +27,7 @@ import androidx.compose.material.icons.outlined.Calculate
 import androidx.compose.material.icons.outlined.NotificationsActive
 import androidx.compose.material.icons.outlined.PictureAsPdf
 import androidx.compose.material.icons.outlined.Restore
+import androidx.compose.material.icons.outlined.Widgets
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
@@ -243,6 +244,26 @@ fun SettingsScreen(vm: AppViewModel, onOpenHolidays: () -> Unit) {
                     StepperRow("Jam pengingat harian", s.notif.hour, 0..23, { v -> vm.setReminderHour(v) }, ":00", subtitle = "Waktu WITA")
                     StepperRow("Batas sisa cuti", s.notif.lowThreshold, 0..12, { v -> vm.updateSettings { it.copy(notif = it.notif.copy(lowThreshold = v)) } }, " hr")
                     SettingLink(Icons.Outlined.NotificationsActive, "Kirim notifikasi uji", "Pastikan izin notifikasi aktif") { vm.sendTestNotification() }
+                }
+            }
+
+            // ---------------- Widget
+            item {
+                SectionCard(title = "Widget layar utama") {
+                    Text(
+                        "Tampilkan status hari ini, shift, total SPL periode, dan sisa cuti langsung di layar utama HP.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    SettingLink(Icons.Outlined.Widgets, "Pasang widget di layar utama", "Ketuk lalu pilih Tambahkan pada jendela yang muncul") {
+                        vm.pinWidget()
+                    }
+                    Text(
+                        "Jika tidak muncul jendela: tekan lama layar utama › Widget › cari \"IMIP Kalender\". " +
+                            "Di Xiaomi/HyperOS, gulir ke bawah galeri widget dan cari di bagian widget aplikasi (bukan hanya kolom pencarian).",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
                 }
             }
 
