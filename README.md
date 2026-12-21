@@ -39,7 +39,14 @@ Lewat terminal: `./gradlew testDebugUnitTest assembleDebug`
 ## 3. Langkah pertama setelah instal
 1. **Pengaturan › Profil**: unggah **foto profil**, isi nama, **nomor ID karyawan**, **departemen**, **divisi**, **nama perusahaan (PT)**, lokasi,
    dan **Tanggal mulai bekerja** (default tanggal 16, atur bulan & tahunnya).
-2. **Pengaturan › Jadwal kerja**: hari OFF reguler sudah **Selasa**; ubah bila jadwal berubah.
+2. **Jadwal shift** (di Kalender atau Pengaturan › *Atur / Ganti shift*): pilih jenis shift, tanggal mulai berlaku,
+   dan posisi Anda pada tanggal itu. Pratinjau 10 hari muncul sebelum disimpan. Jenis shift:
+   - **Reguler** 07.30–17.30, pilih hari OFF tiap minggu (bawaan: Selasa).
+   - **3 Shift 3 Regu** Pagi 08–16, Sore 16–00, Malam 00–08. Hari overshift (bawaan Rabu): Pagi 08–20, Sore 20–08,
+     Malam OFF; besoknya Pagi→Sore, Sore→Malam, Malam→Pagi.
+   - **2 Shift 3 Regu** Pagi 07.30–19.30 → Malam 19.30–07.30 → OFF → Pagi … (rotasi harian).
+   Jika shift berganti di tengah periode, cukup tambah jadwal baru dengan tanggal mulainya; jadwal lama tetap berlaku sebelum tanggal itu.
+   Di kalender, kode shift tampil di tiap tanggal (P, S, M, P12/S12 = overshift).
    Tentukan apakah tanggal merah / cuti bersama Anda libur atau tetap masuk (shift).
 3. **Pengaturan › Aturan cuti tahunan** dan **cuti family**: cocokkan dengan kebijakan HRD
    (lihat bagian 5). Setelah dikonfirmasi ke HRD, aktifkan *"Kebijakan sudah dikonfirmasi"*.
@@ -97,7 +104,7 @@ Simpan di Google Drive/WhatsApp agar aman. **Restore data** memulihkan dari file
 
 ## 8. Pengujian
 Logika inti (status hari, OFF/SPL, perhitungan cuti tahunan & family, statistik, perkiraan libur) diuji di
-`app/src/test/.../CalendarEngineTest.kt` — 17 test, dijalankan otomatis oleh workflow GitHub sebelum APK dibuat.
+`app/src/test/.../CalendarEngineTest.kt` — 20 test, dijalankan otomatis oleh workflow GitHub sebelum APK dibuat.
 
 ## Struktur project
 ```

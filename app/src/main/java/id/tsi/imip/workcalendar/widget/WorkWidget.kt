@@ -39,6 +39,7 @@ import id.tsi.imip.workcalendar.WorkCalendarApp
 import id.tsi.imip.workcalendar.domain.AppTime
 import id.tsi.imip.workcalendar.domain.DayStatus
 import id.tsi.imip.workcalendar.domain.ID_LOCALE
+import id.tsi.imip.workcalendar.domain.ShiftPattern
 import id.tsi.imip.workcalendar.domain.dayMonth
 import java.time.format.DateTimeFormatter
 
@@ -73,7 +74,7 @@ class WorkWidget : GlanceAppWidget() {
         val next = engine.nextNotableDay(today, maxDays = 60)
         val family = engine.familySummary(today)
         val statusText = when (info.status) {
-            DayStatus.WORK -> "KERJA"
+            DayStatus.WORK -> if (info.shift.plan.pattern == ShiftPattern.REGULAR) "KERJA" else info.shift.slot.label.uppercase()
             DayStatus.OFF -> "OFF"
             DayStatus.SPL -> "SPL"
             DayStatus.ANNUAL_LEAVE -> "CUTI TAHUNAN"
@@ -83,7 +84,7 @@ class WorkWidget : GlanceAppWidget() {
         }
         val detail = info.holidays.firstOrNull()?.name
             ?: info.schedules.firstOrNull()?.let { s -> s.title.ifBlank { s.type.label } + if (s.startTime.isNotBlank()) " ${s.startTime}" else "" }
-            ?: info.status.label
+            ?: if (!info.shift.slot.isOff && info.status == DayStatus.WORK) "Jam ${info.shift.slot.timeText}" else info.status.label
         return WidgetData(
             dayName = today.format(DateTimeFormatter.ofPattern("EEEE", ID_LOCALE)),
             dateText = today.format(DateTimeFormatter.ofPattern("d MMMM yyyy", ID_LOCALE)),

@@ -150,27 +150,12 @@ fun SettingsScreen(vm: AppViewModel, onOpenHolidays: () -> Unit) {
                 }
             }
 
+            // ---------------- Jadwal shift
+            item { ShiftSection(vm, showHistory = true) }
+
             // ---------------- Jadwal kerja
             item {
                 SectionCard(title = "Jadwal kerja") {
-                    Text("Hari OFF reguler", style = MaterialTheme.typography.bodyMedium)
-                    FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        DAY_LABELS.forEach { (day, label) ->
-                            FilterChip(
-                                selected = day in s.offDays,
-                                onClick = {
-                                    vm.updateSettings { st ->
-                                        st.copy(offDays = if (day in st.offDays) st.offDays - day else st.offDays + day)
-                                    }
-                                },
-                                label = { Text(label) },
-                            )
-                        }
-                    }
-                    Text(
-                        "Perubahan OFF per tanggal, kerja tambahan, dan SPL diatur dengan menekan tanggal di Kalender.",
-                        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
                     StepperRow(
                         "Tanggal tutup buku gaji", s.payrollCutoffDay, 1..28,
                         { v -> vm.updateSettings { it.copy(payrollCutoffDay = v) } },

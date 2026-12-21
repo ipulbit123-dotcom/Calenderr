@@ -36,6 +36,8 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import id.tsi.imip.workcalendar.domain.CalendarEngine
 import id.tsi.imip.workcalendar.domain.DayInfo
+import id.tsi.imip.workcalendar.domain.DayStatus
+import id.tsi.imip.workcalendar.domain.ShiftPattern
 import id.tsi.imip.workcalendar.domain.fullDate
 import id.tsi.imip.workcalendar.domain.ID_LOCALE
 import id.tsi.imip.workcalendar.ui.theme.color
@@ -158,7 +160,14 @@ private fun DayCell(info: DayInfo, isToday: Boolean, isSelected: Boolean, showMo
         )
         Spacer(Modifier.height(4.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(3.dp), verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.size(width = 14.dp, height = 4.dp).background(statusColor, CircleShape))
+            val code = info.shift.slot.code
+            val showCode = code.isNotEmpty() && info.shift.plan.pattern != ShiftPattern.REGULAR &&
+                info.leave == null && info.status !in DayInfo.HOLIDAY_STATUSES
+            if (showCode && info.status != DayStatus.SPL) {
+                Text(code, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold, color = statusColor, maxLines = 1)
+            } else {
+                Box(Modifier.size(width = 14.dp, height = 4.dp).background(statusColor, CircleShape))
+            }
             if (info.hasExtraMarkers) {
                 val dot = when {
                     info.isFamilyEntitlementDate -> Color(0xFFDB2777)

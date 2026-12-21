@@ -16,6 +16,7 @@ import id.tsi.imip.workcalendar.domain.HolidaySource
 import id.tsi.imip.workcalendar.domain.LeaveType
 import id.tsi.imip.workcalendar.domain.LeaveValidation
 import id.tsi.imip.workcalendar.domain.ScheduleType
+import id.tsi.imip.workcalendar.domain.ShiftPlan
 import id.tsi.imip.workcalendar.domain.fullDate
 import id.tsi.imip.workcalendar.io.PdfExporter
 import id.tsi.imip.workcalendar.notify.Notifications
@@ -99,6 +100,18 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             repo.settingsRepo.update { it.copy(notif = it.notif.copy(hour = hour)) }
             ReminderScheduler.schedule(getApplication<Application>(), hour, replace = true)
         }
+    }
+
+    /** Menambah jadwal shift baru (menggantikan jadwal lain dengan tanggal mulai yang sama). */
+    fun saveShiftPlan(plan: ShiftPlan) = launchSafe("Jadwal shift disimpan, kalender disesuaikan") {
+        repo.settingsRepo.update { s ->
+            val id = if (plan.id != 0L) plan.id else System.currentTimeMillis()
+            s.copy(shiftPlans = (s.shiftPlans.filter { it.id != id && it.startDate != plan.startDate } + plan.copy(id = id)).sortedBy { it.startDate })
+        }
+    }
+
+    fun deleteShiftPlan(plan: ShiftPlan) = launchSafe("Jadwal shift dihapus") {
+        repo.settingsRepo.update { s -> s.copy(shiftPlans = s.shiftPlans.filter { it.id != plan.id }) }
     }
 
     fun setProfilePhoto(uri: Uri) = launchSafe("Foto profil diperbarui") { repo.setProfilePhoto(uri) }

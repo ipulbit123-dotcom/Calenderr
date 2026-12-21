@@ -22,7 +22,11 @@ data class DayInfo(
     val notes: List<DayNote>,
     val isRegularOff: Boolean,
     val isFamilyEntitlementDate: Boolean,
+    val shift: ShiftInfo,
 ) {
+    /** Teks shift singkat, mis. "Shift Pagi 08.00–16.00". */
+    val shiftText: String get() = if (shift.slot.isOff) "OFF" else "${shift.slot.label} ${shift.slot.timeText}"
+
     val hasSpl: Boolean get() = schedules.any { it.type == ScheduleType.SPL }
     val hasExtraMarkers: Boolean get() = notes.isNotEmpty() || isFamilyEntitlementDate ||
         (holidays.isNotEmpty() && status !in HOLIDAY_STATUSES)
@@ -39,8 +43,9 @@ data class DayInfo(
             }
             schedules.any { it.type == ScheduleType.WORK_EXTRA } -> parts += "Jadwal kerja tambahan"
             schedules.any { it.type == ScheduleType.OFF_CHANGE } -> parts += "OFF (perubahan jadwal)"
-            isRegularOff && holidays.isEmpty() -> parts += "OFF reguler"
-            holidays.isEmpty() -> parts += "Masuk kerja"
+            isRegularOff && holidays.isEmpty() ->
+                parts += if (shift.plan.pattern == ShiftPattern.REGULAR) "OFF reguler" else "OFF (jadwal ${shift.plan.pattern.label})"
+            holidays.isEmpty() -> parts += shiftText
         }
         holidays.forEach { h ->
             val est = if (h.status == HolidayStatus.ESTIMATE) " (perkiraan)" else ""
@@ -49,6 +54,8 @@ data class DayInfo(
         if (holidays.isNotEmpty() && leave == null && !hasSpl) {
             parts += if (isWorkingDay) "Tetap masuk kerja (sesuai pengaturan)" else "Tidak masuk kerja"
         }
+        if (holidays.isNotEmpty() && isWorkingDay && leave == null && !shift.slot.isOff) parts += shiftText
+        shift.note?.let { if (leave == null) parts += it }
         if (isFamilyEntitlementDate) parts += "Hak cuti family baru tersedia"
         if (settings.workStartDate == date) parts += "Tanggal mulai bekerja"
         return parts.joinToString(" • ")
@@ -154,6 +161,15 @@ class CalendarEngine(
         HolidayCategory.COMPANY -> DayStatus.COMPANY_HOLIDAY
     }
 
+    // ---------------------------------------------------------------- Shift
+
+    private val plans: List<ShiftPlan> = settings.shiftPlans.sortedBy { it.startDate }
+    private val fallbackPlan = ShiftPlan(0, LocalDate.of(1970, 1, 1), ShiftPattern.REGULAR, offDays = settings.offDays)
+
+    fun planFor(date: LocalDate): ShiftPlan = plans.lastOrNull { !it.startDate.isAfter(date) } ?: fallbackPlan
+
+    fun shiftFor(date: LocalDate): ShiftInfo = ShiftCalculator.slotFor(planFor(date), date)
+
     // ---------------------------------------------------------------- Status hari
 
     fun leaveOn(date: LocalDate): LeaveRecord? =
@@ -166,7 +182,7 @@ class CalendarEngine(
         return when (override?.type) {
             ScheduleType.OFF_CHANGE -> true
             ScheduleType.WORK_EXTRA -> false
-            else -> date.dayOfWeek in settings.offDays
+            else -> shiftFor(date).slot.isOff
         }
     }
 
@@ -176,7 +192,8 @@ class CalendarEngine(
         val leave = leaveOn(date)
         val hasSpl = sch.any { it.type == ScheduleType.SPL }
         val override = sch.lastOrNull { it.type == ScheduleType.OFF_CHANGE || it.type == ScheduleType.WORK_EXTRA }
-        val regularOff = date.dayOfWeek in settings.offDays
+        val shift = shiftFor(date)
+        val regularOff = shift.slot.isOff
         val primaryHoliday = hol.minByOrNull { categoryPriority(it.category) }
         val holidayOff = hol.any { holidayIsOff(it) }
 
@@ -209,6 +226,7 @@ class CalendarEngine(
             notes = notesByDate[date].orEmpty(),
             isRegularOff = regularOff,
             isFamilyEntitlementDate = isFamilyEntitlementDate(date),
+            shift = shift,
         )
     }
 

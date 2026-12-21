@@ -212,4 +212,41 @@ class CalendarEngineTest {
         assertNull(SplTime.parse("7.75"))
         assertEquals(90, SplTime.durationMinutes("07.00", "08.30"))
     }
+
+    @Test
+    fun threeShiftRotationWithWednesdayOvershift() {
+        // Kamis 17 Des 2026: saya shift Pagi
+        val plan = ShiftPlan(1, d("2026-12-17"), ShiftPattern.THREE_SHIFT, refPosition = 0)
+        val e = engine(settings = AppSettings(workStartDate = d("2026-01-16"), shiftPlans = listOf(plan)), holidays = emptyList())
+        assertEquals(ShiftSlot.PAGI_3, e.shiftFor(d("2026-12-22")).slot)      // Selasa: bukan OFF lagi
+        assertEquals(ShiftSlot.PAGI_OVER, e.shiftFor(d("2026-12-23")).slot)   // Rabu overshift pagi 08-20
+        assertEquals(ShiftSlot.SORE_3, e.shiftFor(d("2026-12-24")).slot)      // Kamis pagi -> sore
+        assertEquals(ShiftSlot.SORE_OVER, e.shiftFor(d("2026-12-30")).slot)   // Rabu overshift sore 20-08
+        assertEquals(ShiftSlot.MALAM_3, e.shiftFor(d("2026-12-31")).slot)     // sore -> malam
+        assertEquals(ShiftSlot.OFF, e.shiftFor(d("2027-01-06")).slot)         // malam OFF di hari overshift
+        assertEquals(ShiftSlot.PAGI_3, e.shiftFor(d("2027-01-07")).slot)      // malam -> pagi
+        assertEquals(DayStatus.OFF, e.dayInfo(d("2027-01-06")).status)
+        assertEquals(DayStatus.WORK, e.dayInfo(d("2026-12-22")).status)
+    }
+
+    @Test
+    fun twoShiftThreeTeamDailyRotation() {
+        val plan = ShiftPlan(1, d("2026-12-21"), ShiftPattern.TWO_SHIFT, refPosition = 0)
+        val e = engine(settings = AppSettings(shiftPlans = listOf(plan)), holidays = emptyList())
+        val slots = (0L..5L).map { e.shiftFor(d("2026-12-21").plusDays(it)).slot }
+        assertEquals(listOf(ShiftSlot.PAGI_2, ShiftSlot.MALAM_2, ShiftSlot.OFF, ShiftSlot.PAGI_2, ShiftSlot.MALAM_2, ShiftSlot.OFF), slots)
+        assertEquals(ShiftSlot.REGULAR, e.shiftFor(d("2026-12-20")).slot) // sebelum jadwal: memakai jadwal bawaan
+    }
+
+    @Test
+    fun plansChangeMidPeriod() {
+        val reg = ShiftPlan(1, d("2026-12-01"), ShiftPattern.REGULAR, offDays = setOf(java.time.DayOfWeek.SUNDAY))
+        val two = ShiftPlan(2, d("2026-12-28"), ShiftPattern.TWO_SHIFT, refPosition = 2)
+        val e = engine(settings = AppSettings(shiftPlans = listOf(two, reg)), holidays = emptyList())
+        assertEquals(ShiftSlot.REGULAR, e.shiftFor(d("2026-12-22")).slot)   // Selasa kerja (OFF Minggu)
+        assertEquals(ShiftSlot.OFF, e.shiftFor(d("2026-12-27")).slot)       // Minggu
+        assertEquals(ShiftSlot.OFF, e.shiftFor(d("2026-12-28")).slot)       // mulai 2 shift dalam posisi OFF
+        assertEquals(ShiftSlot.PAGI_2, e.shiftFor(d("2026-12-29")).slot)
+        assertEquals(ShiftSlot.REGULAR, e.shiftFor(d("2026-11-30")).slot)   // sebelum jadwal pertama: bawaan (OFF Selasa)
+    }
 }

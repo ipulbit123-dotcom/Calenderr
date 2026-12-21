@@ -18,6 +18,7 @@ import id.tsi.imip.workcalendar.domain.LeaveCountRules
 import id.tsi.imip.workcalendar.domain.LeaveYearBasis
 import id.tsi.imip.workcalendar.domain.NotificationConfig
 import id.tsi.imip.workcalendar.domain.ThemeMode
+import id.tsi.imip.workcalendar.io.JsonCodec
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.first
@@ -40,6 +41,7 @@ class SettingsRepository(private val context: Context) {
         val WORK_START = stringPreferencesKey("work_start")
         val OFF_DAYS = stringSetPreferencesKey("off_days")
         val PAYROLL_CUTOFF = intPreferencesKey("payroll_cutoff")
+        val SHIFT_PLANS = stringPreferencesKey("shift_plans")
         val HOLIDAY_OFF = booleanPreferencesKey("holiday_is_off")
         val CUTI_BERSAMA_OFF = booleanPreferencesKey("cuti_bersama_is_off")
         val THEME = stringPreferencesKey("theme")
@@ -114,6 +116,7 @@ class SettingsRepository(private val context: Context) {
             workStartDate = p[K.WORK_START]?.let { runCatching { LocalDate.parse(it) }.getOrNull() },
             offDays = p[K.OFF_DAYS]?.mapNotNull { runCatching { DayOfWeek.valueOf(it) }.getOrNull() }?.toSet() ?: d.offDays,
             payrollCutoffDay = p[K.PAYROLL_CUTOFF] ?: d.payrollCutoffDay,
+            shiftPlans = JsonCodec.decodeShiftPlans(p[K.SHIFT_PLANS]),
             nationalHolidayIsOff = p[K.HOLIDAY_OFF] ?: d.nationalHolidayIsOff,
             cutiBersamaIsOff = p[K.CUTI_BERSAMA_OFF] ?: d.cutiBersamaIsOff,
             themeMode = p[K.THEME]?.let { runCatching { ThemeMode.valueOf(it) }.getOrNull() } ?: d.themeMode,
@@ -165,6 +168,7 @@ class SettingsRepository(private val context: Context) {
         if (s.workStartDate != null) p[K.WORK_START] = s.workStartDate.toString() else p.remove(K.WORK_START)
         p[K.OFF_DAYS] = s.offDays.map { it.name }.toSet()
         p[K.PAYROLL_CUTOFF] = s.payrollCutoffDay
+        p[K.SHIFT_PLANS] = JsonCodec.encodeShiftPlans(s.shiftPlans)
         p[K.HOLIDAY_OFF] = s.nationalHolidayIsOff
         p[K.CUTI_BERSAMA_OFF] = s.cutiBersamaIsOff
         p[K.THEME] = s.themeMode.name

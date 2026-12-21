@@ -95,7 +95,10 @@ data class AppSettings(
     val company: String = "PT TSI",
     val location: String = "IMIP, Morowali",
     val workStartDate: LocalDate? = null,
+    /** Hari OFF bawaan (dipakai bila belum ada jadwal shift). */
     val offDays: Set<DayOfWeek> = setOf(DayOfWeek.TUESDAY),
+    /** Riwayat jadwal shift; masing-masing berlaku mulai tanggalnya sampai jadwal berikutnya. */
+    val shiftPlans: List<ShiftPlan> = emptyList(),
     /** Tanggal tutup buku gaji: periode = (tgl+1) bulan lalu s.d. tgl ini bulan berjalan. */
     val payrollCutoffDay: Int = 20,
     /** Libur nasional/hari raya dianggap tidak masuk kerja. */

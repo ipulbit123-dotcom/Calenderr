@@ -182,12 +182,17 @@ fun HomeScreen(
                             Column(Modifier.weight(1f)) {
                                 Text("Hari ini • ${today.format(DAY_NAME)}", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                                 Text(
-                                    todayLabel(info.status),
+                                    todayLabel(info),
                                     style = MaterialTheme.typography.headlineSmall,
                                     color = sc,
                                     maxLines = 1, overflow = TextOverflow.Ellipsis,
                                 )
-                                Text(today.format(MONTH_YEAR), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                Text(
+                                    if (info.status == DayStatus.WORK && !info.shift.slot.isOff) "${info.shift.slot.timeText} • ${info.shift.plan.pattern.label}"
+                                    else today.format(MONTH_YEAR),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
                             }
                         }
                         Text(info.description(settings), style = MaterialTheme.typography.bodyMedium)
@@ -417,8 +422,8 @@ private fun LeaveBalanceCard(
     }
 }
 
-private fun todayLabel(s: DayStatus): String = when (s) {
-    DayStatus.WORK -> "Masuk kerja"
+private fun todayLabel(info: id.tsi.imip.workcalendar.domain.DayInfo): String = when (val s = info.status) {
+    DayStatus.WORK -> if (info.shift.plan.pattern == id.tsi.imip.workcalendar.domain.ShiftPattern.REGULAR) "Masuk kerja" else info.shift.slot.label
     DayStatus.OFF -> "Hari OFF"
     DayStatus.SPL -> "SPL"
     else -> s.label

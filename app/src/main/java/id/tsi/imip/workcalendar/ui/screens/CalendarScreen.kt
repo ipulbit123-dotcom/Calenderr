@@ -104,6 +104,7 @@ fun CalendarScreen(vm: AppViewModel, onDayClick: (LocalDate) -> Unit, onSearch: 
                     }
                 }
             }
+            item { ShiftSection(vm, showHistory = false) }
             when (mode) {
                 0 -> {
                     val payMonth = payMonthState ?: YearMonth.from(engine.payrollPeriod(today).second)

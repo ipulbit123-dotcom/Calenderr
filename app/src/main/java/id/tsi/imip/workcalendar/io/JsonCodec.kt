@@ -15,6 +15,8 @@ import id.tsi.imip.workcalendar.domain.LeaveType
 import id.tsi.imip.workcalendar.domain.LeaveYearBasis
 import id.tsi.imip.workcalendar.domain.NotificationConfig
 import id.tsi.imip.workcalendar.domain.ScheduleType
+import id.tsi.imip.workcalendar.domain.ShiftPattern
+import id.tsi.imip.workcalendar.domain.ShiftPlan
 import id.tsi.imip.workcalendar.domain.ThemeMode
 import org.json.JSONArray
 import org.json.JSONObject
@@ -57,6 +59,37 @@ object JsonCodec {
             )
         }
         return HolidayFile(root.optInt("version", 1), root.optString("source", ""), list)
+    }
+
+    // ------------------------------------------------------------ Jadwal shift
+
+    fun encodeShiftPlans(plans: List<ShiftPlan>): String = JSONArray().apply {
+        plans.forEach { p ->
+            put(
+                JSONObject().put("id", p.id).put("startDate", p.startDate.toString()).put("pattern", p.pattern.name)
+                    .put("offDays", JSONArray(p.offDays.map { it.name })).put("refPosition", p.refPosition)
+                    .put("overshiftDay", p.overshiftDay.name)
+            )
+        }
+    }.toString()
+
+    fun decodeShiftPlans(text: String?): List<ShiftPlan> {
+        if (text.isNullOrBlank()) return emptyList()
+        return runCatching {
+            val arr = JSONArray(text)
+            (0 until arr.length()).map { i ->
+                val o = arr.getJSONObject(i)
+                val off = o.optJSONArray("offDays")
+                ShiftPlan(
+                    id = o.optLong("id"),
+                    startDate = LocalDate.parse(o.getString("startDate")),
+                    pattern = ShiftPattern.valueOf(o.getString("pattern")),
+                    offDays = off?.let { a -> (0 until a.length()).map { DayOfWeek.valueOf(a.getString(it)) }.toSet() } ?: emptySet(),
+                    refPosition = o.optInt("refPosition", 0).coerceIn(0, 2),
+                    overshiftDay = runCatching { DayOfWeek.valueOf(o.optString("overshiftDay")) }.getOrDefault(DayOfWeek.WEDNESDAY),
+                )
+            }
+        }.getOrDefault(emptyList())
     }
 
     // ------------------------------------------------------------ Backup
@@ -151,6 +184,7 @@ object JsonCodec {
         .put("location", s.location)
         .put("workStartDate", s.workStartDate?.toString() ?: "")
         .put("offDays", JSONArray(s.offDays.map { it.name }))
+        .put("shiftPlans", encodeShiftPlans(s.shiftPlans))
         .put("payrollCutoffDay", s.payrollCutoffDay)
         .put("nationalHolidayIsOff", s.nationalHolidayIsOff)
         .put("cutiBersamaIsOff", s.cutiBersamaIsOff)
@@ -183,6 +217,7 @@ object JsonCodec {
             workStartDate = date(o.optString("workStartDate")),
             offDays = off?.let { arr -> (0 until arr.length()).mapNotNull { runCatching { DayOfWeek.valueOf(arr.getString(it)) }.getOrNull() }.toSet() } ?: d.offDays,
             payrollCutoffDay = o.optInt("payrollCutoffDay", d.payrollCutoffDay),
+            shiftPlans = decodeShiftPlans(o.optString("shiftPlans")),
             nationalHolidayIsOff = o.optBoolean("nationalHolidayIsOff", d.nationalHolidayIsOff),
             cutiBersamaIsOff = o.optBoolean("cutiBersamaIsOff", d.cutiBersamaIsOff),
             themeMode = runCatching { ThemeMode.valueOf(o.optString("themeMode")) }.getOrDefault(d.themeMode),
