@@ -48,6 +48,8 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     val visibleMonth = MutableStateFlow(YearMonth.now(AppTime.zone))
     val selectedDate = MutableStateFlow(AppTime.today())
+    /** Periode gaji yang sedang dilihat di kalender (null = periode berjalan). */
+    val visiblePayMonth = MutableStateFlow<YearMonth?>(null)
     /** Tab aktif di layar Riwayat: 0 cuti, 1 periode gaji, 2 statistik. */
     val historyTab = MutableStateFlow(0)
 
@@ -73,12 +75,16 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         val t = AppTime.today()
         selectedDate.value = t
         visibleMonth.value = YearMonth.from(t)
+        visiblePayMonth.value = null
     }
 
     fun select(date: LocalDate) {
         selectedDate.value = date
         visibleMonth.value = YearMonth.from(date)
+        visiblePayMonth.value = YearMonth.from(engine.value.payrollPeriod(date).second)
     }
+
+    fun shiftPayMonth(current: YearMonth, delta: Long) { visiblePayMonth.value = current.plusMonths(delta) }
 
     fun shiftMonth(delta: Long) { visibleMonth.value = visibleMonth.value.plusMonths(delta) }
 
@@ -104,7 +110,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             msg("Izin notifikasi belum diberikan. Aktifkan di Pengaturan Android.")
             return
         }
-        Notifications.show(ctx, Notifications.CH_SCHEDULE, 9001, "Notifikasi uji", "Pengingat My Work Calendar berfungsi.")
+        Notifications.show(ctx, Notifications.CH_SCHEDULE, 9001, "Notifikasi uji", "Pengingat IMIP Kalender berfungsi.")
         ReminderScheduler.runNow(ctx)
     }
 

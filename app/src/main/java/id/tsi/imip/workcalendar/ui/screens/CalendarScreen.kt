@@ -53,6 +53,7 @@ import id.tsi.imip.workcalendar.domain.shortDate
 import id.tsi.imip.workcalendar.ui.AppViewModel
 import id.tsi.imip.workcalendar.ui.components.InfoBanner
 import id.tsi.imip.workcalendar.ui.components.MonthGrid
+import id.tsi.imip.workcalendar.ui.components.RangeGrid
 import id.tsi.imip.workcalendar.ui.components.ScreenScaffold
 import id.tsi.imip.workcalendar.ui.components.SectionCard
 import id.tsi.imip.workcalendar.ui.components.StatusChip
@@ -68,6 +69,7 @@ fun CalendarScreen(vm: AppViewModel, onDayClick: (LocalDate) -> Unit, onSearch: 
     val engine by vm.engine.collectAsStateWithLifecycle()
     val month by vm.visibleMonth.collectAsStateWithLifecycle()
     val selected by vm.selectedDate.collectAsStateWithLifecycle()
+    val payMonthState by vm.visiblePayMonth.collectAsStateWithLifecycle()
     var mode by rememberSaveable { mutableIntStateOf(0) } // 0 bulan, 1 minggu, 2 hari
     val today = AppTime.today()
 
@@ -92,17 +94,53 @@ fun CalendarScreen(vm: AppViewModel, onDayClick: (LocalDate) -> Unit, onSearch: 
         ) {
             item {
                 SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
-                    listOf("Bulan", "Minggu", "Hari").forEachIndexed { i, label ->
+                    listOf("Periode", "Bulan", "Minggu", "Hari").forEachIndexed { i, label ->
                         SegmentedButton(
                             selected = mode == i,
                             onClick = { mode = i },
-                            shape = SegmentedButtonDefaults.itemShape(i, 3),
-                        ) { Text(label) }
+                            shape = SegmentedButtonDefaults.itemShape(i, 4),
+                            icon = {},
+                        ) { Text(label, maxLines = 1, style = MaterialTheme.typography.labelMedium) }
                     }
                 }
             }
             when (mode) {
                 0 -> {
+                    val payMonth = payMonthState ?: YearMonth.from(engine.payrollPeriod(today).second)
+                    val (ps, pe) = engine.payrollPeriodFor(payMonth)
+                    item {
+                        PeriodHeader(
+                            "Periode ${payMonth.label()}",
+                            onPrev = { vm.shiftPayMonth(payMonth, -1) },
+                            onNext = { vm.shiftPayMonth(payMonth, 1) },
+                            subtitle = "${ps.dayMonth()} – ${pe.shortDate()} • tutup buku tgl ${engine.settings.payrollCutoffDay}",
+                        )
+                    }
+                    if (!engine.yearHasOfficialData(ps.year) || !engine.yearHasOfficialData(pe.year)) {
+                        item {
+                            InfoBanner(
+                                "Sebagian data libur resmi periode ini belum tersedia; hanya libur bertanggal tetap yang ditampilkan sebagai PERKIRAAN.",
+                                warning = true,
+                            )
+                        }
+                    }
+                    item {
+                        RangeGrid(
+                            start = ps, end = pe, engine = engine, today = today, selected = selected,
+                            onDayClick = { vm.selectedDate.value = it; onDayClick(it) },
+                            onSwipe = { vm.shiftPayMonth(payMonth, it) },
+                        )
+                    }
+                    item { StatusLegend() }
+                    item {
+                        PayrollCard(
+                            engine.payrollSummary(pe), engine.settings.payrollCutoffDay, showEntries = false,
+                            onDayClick = onDayClick, stats = engine.statsBetween(ps, pe),
+                        )
+                    }
+                    item { RangeEvents(ps, pe, engine::dayInfo, onDayClick, "Keterangan periode ini") }
+                }
+                1 -> {
                     item {
                         PeriodHeader(month.label(), onPrev = { vm.shiftMonth(-1) }, onNext = { vm.shiftMonth(1) })
                     }
@@ -122,9 +160,9 @@ fun CalendarScreen(vm: AppViewModel, onDayClick: (LocalDate) -> Unit, onSearch: 
                         )
                     }
                     item { StatusLegend() }
-                    item { MonthEvents(month, engine::dayInfo, onDayClick) }
+                    item { RangeEvents(month.atDay(1), month.atEndOfMonth(), engine::dayInfo, onDayClick, "Keterangan bulan ini") }
                 }
-                1 -> {
+                2 -> {
                     val weekStart = selected.with(DayOfWeek.MONDAY)
                     item {
                         PeriodHeader(
@@ -162,10 +200,13 @@ fun CalendarScreen(vm: AppViewModel, onDayClick: (LocalDate) -> Unit, onSearch: 
 private fun items7(start: LocalDate): List<LocalDate> = (0L..6L).map { start.plusDays(it) }
 
 @Composable
-private fun PeriodHeader(title: String, onPrev: () -> Unit, onNext: () -> Unit) {
+private fun PeriodHeader(title: String, onPrev: () -> Unit, onNext: () -> Unit, subtitle: String? = null) {
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         IconButton(onClick = onPrev) { Icon(Icons.AutoMirrored.Outlined.KeyboardArrowLeft, contentDescription = "Sebelumnya") }
-        Text(title, style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center, modifier = Modifier.weight(1f))
+        Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
+            Text(title, style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center)
+            if (subtitle != null) Text(subtitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
+        }
         IconButton(onClick = onNext) { Icon(Icons.AutoMirrored.Outlined.KeyboardArrowRight, contentDescription = "Berikutnya") }
     }
 }
@@ -195,12 +236,12 @@ private fun WeekRow(info: DayInfo, settings: AppSettings, isToday: Boolean, onCl
 }
 
 @Composable
-private fun MonthEvents(month: YearMonth, dayInfo: (LocalDate) -> DayInfo, onDayClick: (LocalDate) -> Unit) {
-    val rows = (1..month.lengthOfMonth()).map { dayInfo(month.atDay(it)) }
+private fun RangeEvents(start: LocalDate, end: LocalDate, dayInfo: (LocalDate) -> DayInfo, onDayClick: (LocalDate) -> Unit, title: String) {
+    val rows = generateSequence(start) { it.plusDays(1) }.takeWhile { !it.isAfter(end) }.map { dayInfo(it) }.toList()
         .filter { it.holidays.isNotEmpty() || it.schedules.isNotEmpty() || it.notes.isNotEmpty() || it.leave?.startDate == it.date || it.isFamilyEntitlementDate }
-    SectionCard(title = "Keterangan bulan ini") {
+    SectionCard(title = title) {
         if (rows.isEmpty()) {
-            Text("Tidak ada libur, SPL, cuti, atau catatan bulan ini.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text("Tidak ada libur, SPL, cuti, atau catatan.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         rows.forEach { info ->
             val texts = buildList {

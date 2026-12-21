@@ -1,6 +1,9 @@
 package id.tsi.imip.workcalendar.ui.screens
 
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.ui.res.painterResource
+import id.tsi.imip.workcalendar.R
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -94,6 +97,13 @@ fun HomeScreen(
 
     ScreenScaffold(
         title = "Beranda",
+        titleContent = {
+            Image(
+                painter = painterResource(R.drawable.imip_logo_header),
+                contentDescription = "IMIP Kalender",
+                modifier = Modifier.height(30.dp),
+            )
+        },
         actions = { IconButton(onClick = onSearch) { Icon(Icons.Outlined.Search, contentDescription = "Cari") } },
     ) { padding ->
         LazyColumn(
@@ -114,13 +124,23 @@ fun HomeScreen(
                     ProfileAvatar(settings.employeeName, settings.profilePhotoVersion, 52.dp)
                     Spacer(Modifier.width(12.dp))
                     Column(Modifier.weight(1f)) {
+                        Text("Halo,", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         Text(
-                            if (settings.employeeName.isBlank()) "Halo!" else "Halo, ${settings.employeeName.substringBefore(' ')}",
+                            settings.employeeName.trim().ifBlank { "Atur nama di Pengaturan" },
                             style = MaterialTheme.typography.titleLarge,
-                            maxLines = 1, overflow = TextOverflow.Ellipsis,
+                            maxLines = 2, overflow = TextOverflow.Ellipsis,
                         )
+                        val org = listOf(settings.department, settings.division).map { it.trim() }.filter { it.isNotEmpty() }
+                        if (org.isNotEmpty()) {
+                            Text(
+                                org.joinToString(" • "),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurface,
+                                maxLines = 1, overflow = TextOverflow.Ellipsis,
+                            )
+                        }
                         Text(
-                            listOfNotNull(settings.employeeId.takeIf { it.isNotBlank() }?.let { "ID $it" }, settings.company, settings.location)
+                            listOfNotNull(settings.employeeId.trim().takeIf { it.isNotEmpty() }?.let { "ID $it" }, settings.company, settings.location)
                                 .joinToString(" • "),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,

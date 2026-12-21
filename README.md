@@ -1,4 +1,4 @@
-# My Work Calendar – TSI IMIP
+# IMIP Kalender (My Work Calendar – TSI IMIP)
 
 Aplikasi kalender kerja **pribadi** untuk karyawan PT TSI di kawasan IMIP, Morowali.
 Bukan aplikasi resmi perusahaan dan tidak terhubung dengan sistem HRD. Semua data disimpan di perangkat (offline).
@@ -32,12 +32,12 @@ Lewat terminal: `./gradlew testDebugUnitTest assembleDebug`
 ## 2. Instalasi di HP Android
 1. Salin `app-debug.apk` ke HP (atau unduh langsung di HP).
 2. Buka file tersebut. Jika muncul peringatan, izinkan **"Instal aplikasi tidak dikenal"** untuk aplikasi File/Chrome.
-3. Ketuk **Instal**, lalu buka **My Work Calendar**.
+3. Ketuk **Instal**, lalu buka **IMIP Kalender** (logo IMIP; animasi pembuka bisa dilewati dengan mengetuk layar).
 4. Saat diminta, **izinkan notifikasi** agar pengingat berfungsi.
 5. Agar pengingat tidak dimatikan sistem, sebaiknya atur *Baterai › Tanpa batasan* untuk aplikasi ini (terutama HP Xiaomi/Oppo/Vivo/Samsung).
 
 ## 3. Langkah pertama setelah instal
-1. **Pengaturan › Profil**: unggah **foto profil**, isi nama, **nomor ID karyawan**, **nama perusahaan (PT)**, lokasi,
+1. **Pengaturan › Profil**: unggah **foto profil**, isi nama, **nomor ID karyawan**, **departemen**, **divisi**, **nama perusahaan (PT)**, lokasi,
    dan **Tanggal mulai bekerja** (default tanggal 16, atur bulan & tahunnya).
 2. **Pengaturan › Jadwal kerja**: hari OFF reguler sudah **Selasa**; ubah bila jadwal berubah.
    Tentukan apakah tanggal merah / cuti bersama Anda libur atau tetap masuk (shift).
@@ -48,7 +48,7 @@ Lewat terminal: `./gradlew testDebugUnitTest assembleDebug`
 | Menu | Fungsi |
 |---|---|
 | **Beranda** | Status hari ini, jadwal berikutnya, kartu cuti tahunan & family, statistik bulan ini, libur & cuti mendatang |
-| **Kalender** | Tampilan Bulan / Minggu / Hari. Geser kiri-kanan untuk ganti bulan, ikon 📅 *Hari ini*, ikon PDF untuk ekspor |
+| **Kalender** | Tampilan **Periode** (tgl 21 s.d. 20 sesuai tutup buku, lengkap dengan ringkasan Kerja/OFF/SPL/Libur & total jam SPL) / Bulan / Minggu / Hari. Geser kiri-kanan untuk ganti bulan, ikon 📅 *Hari ini*, ikon PDF untuk ekspor |
 | **Cuti** | Catat, ubah, hapus cuti tahunan & family dengan validasi otomatis |
 | **Riwayat** | Riwayat semua cuti + statistik kerja/OFF/SPL/libur per bulan & per tahun |
 | **Pengaturan** | Profil, jadwal OFF, aturan cuti, notifikasi, tema gelap/terang, hari libur, backup/restore, PDF |

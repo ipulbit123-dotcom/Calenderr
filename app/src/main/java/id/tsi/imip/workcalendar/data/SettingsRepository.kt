@@ -32,6 +32,8 @@ class SettingsRepository(private val context: Context) {
     private object K {
         val NAME = stringPreferencesKey("employee_name")
         val EMP_ID = stringPreferencesKey("employee_id")
+        val DEPARTMENT = stringPreferencesKey("department")
+        val DIVISION = stringPreferencesKey("division")
         val COMPANY = stringPreferencesKey("company")
         val LOCATION = stringPreferencesKey("location")
         val PHOTO_VER = longPreferencesKey("profile_photo_version")
@@ -104,6 +106,8 @@ class SettingsRepository(private val context: Context) {
         return AppSettings(
             employeeName = p[K.NAME] ?: d.employeeName,
             employeeId = p[K.EMP_ID] ?: d.employeeId,
+            department = p[K.DEPARTMENT] ?: d.department,
+            division = p[K.DIVISION] ?: d.division,
             profilePhotoVersion = p[K.PHOTO_VER] ?: d.profilePhotoVersion,
             company = p[K.COMPANY]?.takeIf { it.isNotBlank() } ?: d.company,
             location = p[K.LOCATION]?.takeIf { it.isNotBlank() } ?: d.location,
@@ -153,6 +157,8 @@ class SettingsRepository(private val context: Context) {
     private fun write(p: MutablePreferences, s: AppSettings) {
         p[K.NAME] = s.employeeName
         p[K.EMP_ID] = s.employeeId
+        p[K.DEPARTMENT] = s.department
+        p[K.DIVISION] = s.division
         p[K.PHOTO_VER] = s.profilePhotoVersion
         p[K.COMPANY] = s.company
         p[K.LOCATION] = s.location

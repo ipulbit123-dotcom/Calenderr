@@ -88,6 +88,8 @@ data class NotificationConfig(
 data class AppSettings(
     val employeeName: String = "",
     val employeeId: String = "",
+    val department: String = "",
+    val division: String = "",
     /** 0 = belum ada foto; selain itu penanda versi file foto profil. */
     val profilePhotoVersion: Long = 0L,
     val company: String = "PT TSI",

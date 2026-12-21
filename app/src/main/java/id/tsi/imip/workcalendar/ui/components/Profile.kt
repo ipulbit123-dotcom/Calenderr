@@ -85,7 +85,7 @@ fun DebouncedTextField(
     LaunchedEffect(local) {
         val v = local ?: return@LaunchedEffect
         delay(500)
-        onCommit(v.trim())
+        onCommit(v.trimStart())
     }
     OutlinedTextField(
         value = local ?: value,

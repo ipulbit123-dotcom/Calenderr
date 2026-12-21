@@ -118,6 +118,8 @@ fun SettingsScreen(vm: AppViewModel, onOpenHolidays: () -> Unit) {
                         "Nomor ID karyawan", s.employeeId, { v -> vm.updateSettings { it.copy(employeeId = v) } },
                         capitalization = KeyboardCapitalization.Characters,
                     )
+                    DebouncedTextField("Departemen", s.department, { v -> vm.updateSettings { it.copy(department = v) } })
+                    DebouncedTextField("Divisi", s.division, { v -> vm.updateSettings { it.copy(division = v) } })
                     DebouncedTextField(
                         "Nama perusahaan (PT)", s.company,
                         { v -> vm.updateSettings { it.copy(company = v.ifBlank { "PT TSI" }) } },
@@ -293,7 +295,7 @@ fun SettingsScreen(vm: AppViewModel, onOpenHolidays: () -> Unit) {
 
             item {
                 InfoBanner(
-                    "My Work Calendar adalah aplikasi PRIBADI, bukan aplikasi resmi PT TSI, dan tidak terhubung dengan sistem HRD. " +
+                    "IMIP Kalender adalah aplikasi PRIBADI, bukan aplikasi resmi PT TSI, dan tidak terhubung dengan sistem HRD. " +
                         "Semua data tersimpan di perangkat ini. Versi 1.0.0",
                 )
             }

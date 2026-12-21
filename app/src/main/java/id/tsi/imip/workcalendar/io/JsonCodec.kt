@@ -145,6 +145,8 @@ object JsonCodec {
     private fun encodeSettings(s: AppSettings): JSONObject = JSONObject()
         .put("employeeName", s.employeeName)
         .put("employeeId", s.employeeId)
+        .put("department", s.department)
+        .put("division", s.division)
         .put("company", s.company)
         .put("location", s.location)
         .put("workStartDate", s.workStartDate?.toString() ?: "")
@@ -174,6 +176,8 @@ object JsonCodec {
         return AppSettings(
             employeeName = o.optString("employeeName", d.employeeName),
             employeeId = o.optString("employeeId", d.employeeId),
+            department = o.optString("department", d.department),
+            division = o.optString("division", d.division),
             company = o.optString("company").ifBlank { d.company },
             location = o.optString("location").ifBlank { d.location },
             workStartDate = date(o.optString("workStartDate")),

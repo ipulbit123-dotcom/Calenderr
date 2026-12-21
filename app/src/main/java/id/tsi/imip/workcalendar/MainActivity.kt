@@ -8,7 +8,14 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import id.tsi.imip.workcalendar.ui.SplashOverlay
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import id.tsi.imip.workcalendar.domain.ThemeMode
@@ -36,7 +43,11 @@ class MainActivity : ComponentActivity() {
                 onDispose {}
             }
             WorkCalendarTheme(darkTheme = dark) {
-                AppRoot(vm)
+                var showSplash by rememberSaveable { mutableStateOf(true) }
+                Box(Modifier.fillMaxSize()) {
+                    AppRoot(vm)
+                    if (showSplash) SplashOverlay(onFinished = { showSplash = false })
+                }
             }
         }
     }

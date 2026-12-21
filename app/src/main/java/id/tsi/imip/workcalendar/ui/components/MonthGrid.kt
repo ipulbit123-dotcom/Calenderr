@@ -37,6 +37,7 @@ import androidx.compose.ui.unit.dp
 import id.tsi.imip.workcalendar.domain.CalendarEngine
 import id.tsi.imip.workcalendar.domain.DayInfo
 import id.tsi.imip.workcalendar.domain.fullDate
+import id.tsi.imip.workcalendar.domain.ID_LOCALE
 import id.tsi.imip.workcalendar.ui.theme.color
 import java.time.LocalDate
 import java.time.YearMonth
@@ -47,6 +48,22 @@ private val WEEKDAYS = listOf("Sen", "Sel", "Rab", "Kam", "Jum", "Sab", "Min")
 @Composable
 fun MonthGrid(
     month: YearMonth,
+    engine: CalendarEngine,
+    today: LocalDate,
+    selected: LocalDate?,
+    onDayClick: (LocalDate) -> Unit,
+    onSwipe: (Long) -> Unit,
+    modifier: Modifier = Modifier,
+) = RangeGrid(month.atDay(1), month.atEndOfMonth(), engine, today, selected, onDayClick, onSwipe, modifier)
+
+/**
+ * Grid kalender untuk rentang tanggal mana pun (mis. periode gaji 21–20).
+ * Tanggal 1 dan tanggal pertama rentang diberi label bulan agar pergantian bulan terlihat.
+ */
+@Composable
+fun RangeGrid(
+    start: LocalDate,
+    end: LocalDate,
     engine: CalendarEngine,
     today: LocalDate,
     selected: LocalDate?,
@@ -68,13 +85,13 @@ fun MonthGrid(
         }
         Spacer(Modifier.height(6.dp))
         AnimatedContent(
-            targetState = month,
+            targetState = start to end,
             transitionSpec = {
-                val forward = targetState > initialState
+                val forward = targetState.first > initialState.first
                 (slideInHorizontally(tween(200)) { w -> if (forward) w / 3 else -w / 3 } + fadeIn(tween(200)))
                     .togetherWith(slideOutHorizontally(tween(150)) { w -> if (forward) -w / 3 else w / 3 } + fadeOut(tween(150)))
             },
-            label = "month",
+            label = "range",
             modifier = Modifier.pointerInput(Unit) {
                 var total = 0f
                 detectHorizontalDragGestures(
@@ -85,18 +102,20 @@ fun MonthGrid(
                     onHorizontalDrag = { _, amount -> total += amount },
                 )
             },
-        ) { m ->
-            val offset = m.atDay(1).dayOfWeek.value - 1
-            val rows = (offset + m.lengthOfMonth() + 6) / 7
+        ) { (s, e) ->
+            val offset = s.dayOfWeek.value - 1
+            val count = (e.toEpochDay() - s.toEpochDay() + 1).toInt()
+            val rows = (offset + count + 6) / 7
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 for (r in 0 until rows) {
                     Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                         for (c in 0 until 7) {
-                            val dayNum = r * 7 + c - offset + 1
+                            val index = r * 7 + c - offset
                             Box(Modifier.weight(1f)) {
-                                if (dayNum in 1..m.lengthOfMonth()) {
-                                    val date = m.atDay(dayNum)
-                                    DayCell(engine.dayInfo(date), date == today, date == selected) { onDayClick(date) }
+                                if (index in 0 until count) {
+                                    val date = s.plusDays(index.toLong())
+                                    val showMonth = s.month != e.month && (index == 0 || date.dayOfMonth == 1)
+                                    DayCell(engine.dayInfo(date), date == today, date == selected, showMonth) { onDayClick(date) }
                                 } else {
                                     Spacer(Modifier.height(52.dp))
                                 }
@@ -110,7 +129,7 @@ fun MonthGrid(
 }
 
 @Composable
-private fun DayCell(info: DayInfo, isToday: Boolean, isSelected: Boolean, onClick: () -> Unit) {
+private fun DayCell(info: DayInfo, isToday: Boolean, isSelected: Boolean, showMonth: Boolean, onClick: () -> Unit) {
     val statusColor = info.status.color
     val shape = MaterialTheme.shapes.small
     val borderColor = when {
@@ -131,8 +150,9 @@ private fun DayCell(info: DayInfo, isToday: Boolean, isSelected: Boolean, onClic
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Text(
-            info.date.dayOfMonth.toString(),
-            style = MaterialTheme.typography.bodyMedium,
+            if (showMonth) "${info.date.dayOfMonth} ${info.date.month.getDisplayName(java.time.format.TextStyle.SHORT, ID_LOCALE)}" else info.date.dayOfMonth.toString(),
+            maxLines = 1,
+            style = if (showMonth) MaterialTheme.typography.labelSmall else MaterialTheme.typography.bodyMedium,
             fontWeight = if (isToday) FontWeight.Bold else FontWeight.Medium,
             color = MaterialTheme.colorScheme.onSurface,
         )
