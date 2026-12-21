@@ -12,6 +12,7 @@ import id.tsi.imip.workcalendar.domain.AppTime
 import id.tsi.imip.workcalendar.domain.DayStatus
 import id.tsi.imip.workcalendar.domain.ScheduleType
 import id.tsi.imip.workcalendar.domain.fullDate
+import id.tsi.imip.workcalendar.widget.WorkWidget
 import java.time.Duration
 import java.time.LocalDate
 import java.time.ZonedDateTime
@@ -90,7 +91,7 @@ class ReminderWorker(context: Context, params: WorkerParameters) : CoroutineWork
             date == null || !date.isBefore(limit)
         }.toSet()
         repo.settingsRepo.setNotifiedKeys(pruned)
-        id.tsi.imip.workcalendar.widget.WorkWidget.refresh(applicationContext)
+        WorkWidget.refresh(applicationContext)
         return Result.success()
     }
 }
