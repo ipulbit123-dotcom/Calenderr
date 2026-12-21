@@ -36,7 +36,7 @@ object PdfExporter {
 
         val s = engine.settings
         c.drawText("My Work Calendar – TSI IMIP", M, M + 14, title)
-        c.drawText("${month.label()} • ${s.employeeName.ifBlank { "Karyawan" }} • ${s.company}, ${s.location} • WITA", M, M + 32, muted)
+        c.drawText("${month.label()} • ${s.employeeName.ifBlank { "Karyawan" }}${if (s.employeeId.isNotBlank()) " (ID ${s.employeeId})" else ""} • ${s.company}, ${s.location} • WITA", M, M + 32, muted)
 
         // Grid kalender (Senin pertama)
         val top = M + 50

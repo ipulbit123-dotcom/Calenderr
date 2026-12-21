@@ -44,6 +44,7 @@ import id.tsi.imip.workcalendar.domain.shortDate
 import id.tsi.imip.workcalendar.ui.AppViewModel
 import id.tsi.imip.workcalendar.ui.components.EmptyText
 import id.tsi.imip.workcalendar.ui.components.InfoBanner
+import id.tsi.imip.workcalendar.ui.components.ProfileAvatar
 import id.tsi.imip.workcalendar.ui.components.ScreenScaffold
 import id.tsi.imip.workcalendar.ui.components.SectionCard
 import id.tsi.imip.workcalendar.ui.components.StatTile
@@ -81,12 +82,22 @@ fun HomeScreen(
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             item {
-                Column {
-                    Text(
-                        if (settings.employeeName.isBlank()) "Halo!" else "Halo, ${settings.employeeName}",
-                        style = MaterialTheme.typography.headlineSmall,
-                    )
-                    Text("${settings.company} • ${settings.location} • WITA", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Row(
+                    Modifier.fillMaxWidth().clickable(onClick = onOpenSettings),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    ProfileAvatar(settings.employeeName, settings.profilePhotoVersion, 56.dp)
+                    Spacer(Modifier.width(14.dp))
+                    Column(Modifier.weight(1f)) {
+                        Text(
+                            if (settings.employeeName.isBlank()) "Halo!" else "Halo, ${settings.employeeName}",
+                            style = MaterialTheme.typography.titleLarge,
+                        )
+                        if (settings.employeeId.isNotBlank()) {
+                            Text("ID: ${settings.employeeId}", style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.SemiBold)
+                        }
+                        Text("${settings.company} • ${settings.location} • WITA", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
                 }
             }
             if (settings.workStartDate == null) {

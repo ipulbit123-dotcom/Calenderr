@@ -10,6 +10,8 @@ import id.tsi.imip.workcalendar.domain.LeaveType
 import id.tsi.imip.workcalendar.domain.ScheduleType
 import id.tsi.imip.workcalendar.io.BackupData
 import id.tsi.imip.workcalendar.io.JsonCodec
+import id.tsi.imip.workcalendar.io.ProfilePhoto
+import android.util.Base64
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.withContext
@@ -128,6 +130,18 @@ class AppRepository(
         return changed
     }
 
+    // ------------------------------------------------------------ Foto profil
+
+    suspend fun setProfilePhoto(uri: Uri) {
+        withContext(Dispatchers.IO) { ProfilePhoto.saveFromUri(context, uri) }
+        settingsRepo.update { it.copy(profilePhotoVersion = System.currentTimeMillis()) }
+    }
+
+    suspend fun removeProfilePhoto() {
+        withContext(Dispatchers.IO) { ProfilePhoto.delete(context) }
+        settingsRepo.update { it.copy(profilePhotoVersion = 0L) }
+    }
+
     // ------------------------------------------------------------ Backup / restore
 
     suspend fun exportBackup(): String = withContext(Dispatchers.IO) {
@@ -138,6 +152,7 @@ class AppRepository(
                 db.scheduleDao().getAll(),
                 db.noteDao().getAll(),
                 db.leaveDao().getAll(),
+                ProfilePhoto.readBytes(context)?.let { Base64.encodeToString(it, Base64.NO_WRAP) },
             )
         )
     }
@@ -151,7 +166,9 @@ class AppRepository(
             db.noteDao().insertAll(b.notes)
             db.leaveDao().insertAll(b.leaves)
         }
-        settingsRepo.replace(b.settings)
+        val photo = b.photoBase64?.let { runCatching { Base64.decode(it, Base64.NO_WRAP) }.getOrNull() }
+        if (photo != null) ProfilePhoto.saveBytes(context, photo) else ProfilePhoto.delete(context)
+        settingsRepo.replace(b.settings.copy(profilePhotoVersion = if (photo != null) System.currentTimeMillis() else 0L))
     }
 
     fun leaveTypeCount(type: LeaveType, list: List<LeaveRecord>) = list.count { it.type == type }

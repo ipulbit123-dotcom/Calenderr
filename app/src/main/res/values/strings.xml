@@ -1,3 +1,5 @@
 <resources>
     <string name="app_name">My Work Calendar</string>
+    <string name="widget_name">Status Kerja Hari Ini</string>
+    <string name="widget_description">Status hari ini (Kerja/OFF/SPL/Libur/Cuti), jadwal berikutnya, dan sisa cuti</string>
 </resources>

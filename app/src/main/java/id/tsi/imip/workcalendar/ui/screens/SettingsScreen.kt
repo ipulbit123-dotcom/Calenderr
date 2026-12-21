@@ -4,6 +4,12 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.activity.result.PickVisualMediaRequest
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.text.input.KeyboardCapitalization
+import id.tsi.imip.workcalendar.ui.components.DebouncedTextField
+import id.tsi.imip.workcalendar.ui.components.ProfileAvatar
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
@@ -35,7 +41,6 @@ import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -57,7 +62,6 @@ import id.tsi.imip.workcalendar.ui.components.ScreenScaffold
 import id.tsi.imip.workcalendar.ui.components.SectionCard
 import id.tsi.imip.workcalendar.ui.components.StepperRow
 import id.tsi.imip.workcalendar.ui.components.SwitchRow
-import kotlinx.coroutines.delay
 import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.YearMonth
@@ -83,13 +87,8 @@ fun SettingsScreen(vm: AppViewModel, onOpenHolidays: () -> Unit) {
         if (uri != null) vm.exportPdf(uri, YearMonth.now(AppTime.zone))
     }
 
-    // Nama disimpan dengan jeda agar tidak menulis setiap ketukan.
-    var name by remember { mutableStateOf<String?>(null) }
-    val nameValue = name ?: s.employeeName
-    LaunchedEffect(name) {
-        val n = name ?: return@LaunchedEffect
-        delay(500)
-        vm.updateSettings { it.copy(employeeName = n.trim()) }
+    val photoLauncher = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
+        if (uri != null) vm.setProfilePhoto(uri)
     }
 
     ScreenScaffold(title = "Pengaturan") { padding ->
@@ -101,12 +100,32 @@ fun SettingsScreen(vm: AppViewModel, onOpenHolidays: () -> Unit) {
             // ---------------- Profil
             item {
                 SectionCard(title = "Profil karyawan") {
-                    OutlinedTextField(
-                        value = nameValue, onValueChange = { name = it },
-                        label = { Text("Nama karyawan") }, singleLine = true, modifier = Modifier.fillMaxWidth(),
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        ProfileAvatar(s.employeeName, s.profilePhotoVersion, 72.dp)
+                        Column(Modifier.padding(start = 16.dp)) {
+                            TextButton(onClick = {
+                                photoLauncher.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+                            }) { Text(if (s.profilePhotoVersion == 0L) "Unggah foto" else "Ganti foto") }
+                            if (s.profilePhotoVersion != 0L) {
+                                TextButton(onClick = { vm.removeProfilePhoto() }) {
+                                    Text("Hapus foto", color = MaterialTheme.colorScheme.error)
+                                }
+                            }
+                        }
+                    }
+                    DebouncedTextField("Nama karyawan", s.employeeName, { v -> vm.updateSettings { it.copy(employeeName = v) } })
+                    DebouncedTextField(
+                        "Nomor ID karyawan", s.employeeId, { v -> vm.updateSettings { it.copy(employeeId = v) } },
+                        capitalization = KeyboardCapitalization.Characters,
                     )
-                    InfoRow("Perusahaan", s.company)
-                    InfoRow("Lokasi kerja", s.location)
+                    DebouncedTextField(
+                        "Nama perusahaan (PT)", s.company,
+                        { v -> vm.updateSettings { it.copy(company = v.ifBlank { "PT TSI" }) } },
+                    )
+                    DebouncedTextField(
+                        "Lokasi kerja", s.location,
+                        { v -> vm.updateSettings { it.copy(location = v.ifBlank { "IMIP, Morowali" }) } },
+                    )
                     InfoRow("Zona waktu", "WITA (UTC+8)")
                     DateField(
                         "Tanggal mulai bekerja",

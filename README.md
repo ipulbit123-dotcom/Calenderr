@@ -37,7 +37,8 @@ Lewat terminal: `./gradlew testDebugUnitTest assembleDebug`
 5. Agar pengingat tidak dimatikan sistem, sebaiknya atur *Baterai › Tanpa batasan* untuk aplikasi ini (terutama HP Xiaomi/Oppo/Vivo/Samsung).
 
 ## 3. Langkah pertama setelah instal
-1. **Pengaturan › Profil**: isi nama dan **Tanggal mulai bekerja** (default tanggal 16, atur bulan & tahunnya).
+1. **Pengaturan › Profil**: unggah **foto profil**, isi nama, **nomor ID karyawan**, **nama perusahaan (PT)**, lokasi,
+   dan **Tanggal mulai bekerja** (default tanggal 16, atur bulan & tahunnya).
 2. **Pengaturan › Jadwal kerja**: hari OFF reguler sudah **Selasa**; ubah bila jadwal berubah.
    Tentukan apakah tanggal merah / cuti bersama Anda libur atau tetap masuk (shift).
 3. **Pengaturan › Aturan cuti tahunan** dan **cuti family**: cocokkan dengan kebijakan HRD
@@ -60,6 +61,11 @@ Titik kecil di bawah tanggal = ada catatan, hak cuti family baru, atau libur yan
 
 **Pencarian** (ikon 🔍): cari nama libur, SPL, catatan, cuti, atau ketik tanggal seperti `17/8/2027`.
 
+**Widget layar utama**: tekan lama layar utama HP › *Widget* › cari **My Work Calendar** › seret
+**Status Kerja Hari Ini** ke layar. Ukuran kecil menampilkan tanggal, status, dan sisa cuti; ukuran lebar
+(perbesar ke 3–4 kolom) juga menampilkan keterangan, jadwal berikutnya, serta sisa cuti tahunan & family.
+Widget diperbarui otomatis saat data berubah dan setiap ±30 menit. Ketuk widget untuk membuka aplikasi.
+
 ## 5. Aturan perhitungan (semua bisa diubah)
 **Cuti tahunan** — default: jatah 12 hari, maksimal 2 periode, maksimal 6 hari per periode, periode = tahun kalender.
 Secara default hari OFF dan tanggal merah **tidak** dihitung sebagai hari cuti; cuti bersama dihitung.
@@ -81,7 +87,7 @@ Jika aturan diubah, gunakan **Pengaturan › Hitung ulang semua catatan cuti** a
 - Libur perusahaan bisa ditambahkan manual (tombol *Libur perusahaan*).
 
 ## 7. Backup & restore
-**Pengaturan › Data › Backup data** menyimpan semua jadwal, catatan, cuti, hari libur, dan pengaturan ke file `.json`.
+**Pengaturan › Data › Backup data** menyimpan semua jadwal, catatan, cuti, hari libur, pengaturan, dan foto profil ke file `.json`.
 Simpan di Google Drive/WhatsApp agar aman. **Restore data** memulihkan dari file tersebut (menimpa data saat ini).
 
 ## 8. Pengujian
@@ -94,6 +100,7 @@ app/src/main/java/id/tsi/imip/workcalendar/
 ├── domain/   Models, CalendarEngine (logika murni), HolidayEstimator
 ├── data/     Room entities & DAO, AppRepository, SettingsRepository (DataStore)
 ├── notify/   Notifications, ReminderWorker + ReminderScheduler (WorkManager)
+├── widget/   WorkWidget (widget layar utama, Jetpack Glance)
 ├── io/       JsonCodec (backup & data libur), PdfExporter
 └── ui/       AppRoot (navigasi), AppViewModel, theme, components, screens
 ```

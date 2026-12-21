@@ -29,6 +29,8 @@ data class BackupData(
     val schedules: List<ScheduleEntry>,
     val notes: List<DayNote>,
     val leaves: List<LeaveRecord>,
+    /** Foto profil (JPEG) dalam Base64, null jika tidak ada. */
+    val photoBase64: String? = null,
 )
 
 /** Serialisasi JSON memakai org.json bawaan Android. */
@@ -65,6 +67,7 @@ object JsonCodec {
         root.put("schema", 1)
         root.put("exportedAt", System.currentTimeMillis())
         root.put("settings", encodeSettings(b.settings))
+        if (b.photoBase64 != null) root.put("profilePhoto", b.photoBase64)
         root.put("holidays", JSONArray().apply {
             b.holidays.forEach {
                 put(JSONObject().put("date", it.date.toString()).put("name", it.name)
@@ -127,6 +130,7 @@ object JsonCodec {
                     days = o.getInt("days"), note = o.optString("note"), createdAt = o.optLong("createdAt"),
                 )
             },
+            photoBase64 = root.optString("profilePhoto").takeIf { it.isNotBlank() },
         )
     }
 
@@ -140,6 +144,9 @@ object JsonCodec {
 
     private fun encodeSettings(s: AppSettings): JSONObject = JSONObject()
         .put("employeeName", s.employeeName)
+        .put("employeeId", s.employeeId)
+        .put("company", s.company)
+        .put("location", s.location)
         .put("workStartDate", s.workStartDate?.toString() ?: "")
         .put("offDays", JSONArray(s.offDays.map { it.name }))
         .put("nationalHolidayIsOff", s.nationalHolidayIsOff)
@@ -165,6 +172,9 @@ object JsonCodec {
         fun date(s: String?): LocalDate? = s?.takeIf { it.isNotBlank() }?.let { runCatching { LocalDate.parse(it) }.getOrNull() }
         return AppSettings(
             employeeName = o.optString("employeeName", d.employeeName),
+            employeeId = o.optString("employeeId", d.employeeId),
+            company = o.optString("company").ifBlank { d.company },
+            location = o.optString("location").ifBlank { d.location },
             workStartDate = date(o.optString("workStartDate")),
             offDays = off?.let { arr -> (0 until arr.length()).mapNotNull { runCatching { DayOfWeek.valueOf(arr.getString(it)) }.getOrNull() }.toSet() } ?: d.offDays,
             nationalHolidayIsOff = o.optBoolean("nationalHolidayIsOff", d.nationalHolidayIsOff),

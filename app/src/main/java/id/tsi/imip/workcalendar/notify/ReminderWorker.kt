@@ -90,6 +90,7 @@ class ReminderWorker(context: Context, params: WorkerParameters) : CoroutineWork
             date == null || !date.isBefore(limit)
         }.toSet()
         repo.settingsRepo.setNotifiedKeys(pruned)
+        id.tsi.imip.workcalendar.widget.WorkWidget.refresh(applicationContext)
         return Result.success()
     }
 }

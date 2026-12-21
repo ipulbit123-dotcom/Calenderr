@@ -87,6 +87,9 @@ data class NotificationConfig(
 
 data class AppSettings(
     val employeeName: String = "",
+    val employeeId: String = "",
+    /** 0 = belum ada foto; selain itu penanda versi file foto profil. */
+    val profilePhotoVersion: Long = 0L,
     val company: String = "PT TSI",
     val location: String = "IMIP, Morowali",
     val workStartDate: LocalDate? = null,

@@ -93,6 +93,9 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
+    fun setProfilePhoto(uri: Uri) = launchSafe("Foto profil diperbarui") { repo.setProfilePhoto(uri) }
+    fun removeProfilePhoto() = launchSafe("Foto profil dihapus") { repo.removeProfilePhoto() }
+
     fun sendTestNotification() {
         val ctx = getApplication<Application>()
         if (!Notifications.canNotify(ctx)) {

@@ -9,7 +9,12 @@ import id.tsi.imip.workcalendar.notify.ReminderScheduler
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.FlowPreview
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.debounce
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
+import id.tsi.imip.workcalendar.widget.WorkWidget
 
 class AppContainer(app: Application) {
     val database: AppDatabase = AppDatabase.create(app)
@@ -31,6 +36,18 @@ class WorkCalendarApp : Application() {
             runCatching { container.repository.seedBundledHolidaysIfNeeded() }
             val s = container.settingsRepository.current()
             ReminderScheduler.schedule(this@WorkCalendarApp, s.notif.hour, replace = false)
+        }
+        observeForWidget()
+    }
+
+    /** Widget layar utama diperbarui setiap kali jadwal, cuti, libur, atau pengaturan berubah. */
+    @OptIn(FlowPreview::class)
+    private fun observeForWidget() {
+        val r = container.repository
+        appScope.launch {
+            combine(r.settings, r.holidays, r.schedules, r.leaves) { _, _, _, _ -> Unit }
+                .debounce(800)
+                .collectLatest { WorkWidget.refresh(this@WorkCalendarApp) }
         }
     }
 }

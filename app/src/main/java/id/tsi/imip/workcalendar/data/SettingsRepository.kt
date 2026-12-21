@@ -7,6 +7,7 @@ import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.core.intPreferencesKey
+import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.core.stringSetPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
@@ -30,6 +31,10 @@ class SettingsRepository(private val context: Context) {
 
     private object K {
         val NAME = stringPreferencesKey("employee_name")
+        val EMP_ID = stringPreferencesKey("employee_id")
+        val COMPANY = stringPreferencesKey("company")
+        val LOCATION = stringPreferencesKey("location")
+        val PHOTO_VER = longPreferencesKey("profile_photo_version")
         val WORK_START = stringPreferencesKey("work_start")
         val OFF_DAYS = stringSetPreferencesKey("off_days")
         val HOLIDAY_OFF = booleanPreferencesKey("holiday_is_off")
@@ -97,6 +102,10 @@ class SettingsRepository(private val context: Context) {
         val d = AppSettings()
         return AppSettings(
             employeeName = p[K.NAME] ?: d.employeeName,
+            employeeId = p[K.EMP_ID] ?: d.employeeId,
+            profilePhotoVersion = p[K.PHOTO_VER] ?: d.profilePhotoVersion,
+            company = p[K.COMPANY]?.takeIf { it.isNotBlank() } ?: d.company,
+            location = p[K.LOCATION]?.takeIf { it.isNotBlank() } ?: d.location,
             workStartDate = p[K.WORK_START]?.let { runCatching { LocalDate.parse(it) }.getOrNull() },
             offDays = p[K.OFF_DAYS]?.mapNotNull { runCatching { DayOfWeek.valueOf(it) }.getOrNull() }?.toSet() ?: d.offDays,
             nationalHolidayIsOff = p[K.HOLIDAY_OFF] ?: d.nationalHolidayIsOff,
@@ -141,6 +150,10 @@ class SettingsRepository(private val context: Context) {
 
     private fun write(p: MutablePreferences, s: AppSettings) {
         p[K.NAME] = s.employeeName
+        p[K.EMP_ID] = s.employeeId
+        p[K.PHOTO_VER] = s.profilePhotoVersion
+        p[K.COMPANY] = s.company
+        p[K.LOCATION] = s.location
         if (s.workStartDate != null) p[K.WORK_START] = s.workStartDate.toString() else p.remove(K.WORK_START)
         p[K.OFF_DAYS] = s.offDays.map { it.name }.toSet()
         p[K.HOLIDAY_OFF] = s.nationalHolidayIsOff
