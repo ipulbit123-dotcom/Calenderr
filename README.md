@@ -1,1 +1,99 @@
-# Calenderr
+# My Work Calendar – TSI IMIP
+
+Aplikasi kalender kerja **pribadi** untuk karyawan PT TSI di kawasan IMIP, Morowali.
+Bukan aplikasi resmi perusahaan dan tidak terhubung dengan sistem HRD. Semua data disimpan di perangkat (offline).
+
+- Kotlin + Jetpack Compose + Material 3
+- Room (database lokal), DataStore (pengaturan), WorkManager (pengingat harian)
+- minSdk 26 (Android 8.0) · targetSdk 35 · Zona waktu WITA (UTC+8)
+
+---
+
+## 1. Cara mendapatkan file APK
+
+APK perlu dibangun (build) sekali. Pilih salah satu cara.
+
+### Cara A — GitHub (tanpa Android Studio, bisa dari HP)
+1. Buat akun di github.com, lalu buat repository baru (misalnya `my-work-calendar`).
+2. Upload **seluruh isi** folder project ini (termasuk folder `.github`, `gradle`, file `gradlew`).
+   Di halaman repo: *Add file › Upload files*, seret semua file/folder, lalu *Commit*.
+3. Buka tab **Actions** → workflow **Build APK** akan berjalan otomatis (±5–8 menit).
+   Jika tidak jalan, pilih *Build APK › Run workflow*.
+4. Setelah centang hijau, buka hasil run → bagian **Artifacts** → unduh **MyWorkCalendar-APK** (file .zip berisi `app-debug.apk`).
+
+### Cara B — Android Studio (komputer)
+1. Instal Android Studio versi terbaru.
+2. *File › Open* → pilih folder `MyWorkCalendar`. Tunggu sinkronisasi Gradle selesai.
+3. *Build › Build App Bundle(s) / APK(s) › Build APK(s)*.
+4. APK ada di `app/build/outputs/apk/debug/app-debug.apk`.
+
+Lewat terminal: `./gradlew testDebugUnitTest assembleDebug`
+
+## 2. Instalasi di HP Android
+1. Salin `app-debug.apk` ke HP (atau unduh langsung di HP).
+2. Buka file tersebut. Jika muncul peringatan, izinkan **"Instal aplikasi tidak dikenal"** untuk aplikasi File/Chrome.
+3. Ketuk **Instal**, lalu buka **My Work Calendar**.
+4. Saat diminta, **izinkan notifikasi** agar pengingat berfungsi.
+5. Agar pengingat tidak dimatikan sistem, sebaiknya atur *Baterai › Tanpa batasan* untuk aplikasi ini (terutama HP Xiaomi/Oppo/Vivo/Samsung).
+
+## 3. Langkah pertama setelah instal
+1. **Pengaturan › Profil**: isi nama dan **Tanggal mulai bekerja** (default tanggal 16, atur bulan & tahunnya).
+2. **Pengaturan › Jadwal kerja**: hari OFF reguler sudah **Selasa**; ubah bila jadwal berubah.
+   Tentukan apakah tanggal merah / cuti bersama Anda libur atau tetap masuk (shift).
+3. **Pengaturan › Aturan cuti tahunan** dan **cuti family**: cocokkan dengan kebijakan HRD
+   (lihat bagian 5). Setelah dikonfirmasi ke HRD, aktifkan *"Kebijakan sudah dikonfirmasi"*.
+
+## 4. Cara pakai
+| Menu | Fungsi |
+|---|---|
+| **Beranda** | Status hari ini, jadwal berikutnya, kartu cuti tahunan & family, statistik bulan ini, libur & cuti mendatang |
+| **Kalender** | Tampilan Bulan / Minggu / Hari. Geser kiri-kanan untuk ganti bulan, ikon 📅 *Hari ini*, ikon PDF untuk ekspor |
+| **Cuti** | Catat, ubah, hapus cuti tahunan & family dengan validasi otomatis |
+| **Riwayat** | Riwayat semua cuti + statistik kerja/OFF/SPL/libur per bulan & per tahun |
+| **Pengaturan** | Profil, jadwal OFF, aturan cuti, notifikasi, tema gelap/terang, hari libur, backup/restore, PDF |
+
+**Tekan sebuah tanggal** di kalender untuk: melihat status & keterangan, **Tambah SPL** (dengan jam), **Jadikan OFF**,
+**Jadikan hari kerja** (kerja tambahan), **Kembalikan reguler**, **Tambah catatan**, atau **Catat cuti**.
+
+Warna kalender: 🟩 Hari kerja · 🟦 OFF · 🟪 SPL · 🟥 Tanggal merah · 🟧 Hari raya · 🟨 Cuti tahunan · 🩷 Cuti family.
+Titik kecil di bawah tanggal = ada catatan, hak cuti family baru, atau libur yang tertimpa jadwal lain.
+
+**Pencarian** (ikon 🔍): cari nama libur, SPL, catatan, cuti, atau ketik tanggal seperti `17/8/2027`.
+
+## 5. Aturan perhitungan (semua bisa diubah)
+**Cuti tahunan** — default: jatah 12 hari, maksimal 2 periode, maksimal 6 hari per periode, periode = tahun kalender.
+Secara default hari OFF dan tanggal merah **tidak** dihitung sebagai hari cuti; cuti bersama dihitung.
+Aplikasi menolak pengambilan yang melebihi 6 hari, melebihi 2 periode, melebihi sisa, atau bentrok dengan cuti lain.
+
+**Cuti family** — default: jatah 12 hari per siklus 5 bulan, siklus dihitung dari tanggal mulai bekerja,
+hak pertama setelah 1 siklus penuh. Contoh: mulai 16 Jan 2026 → hak 16 Jun 2026, 16 Nov 2026, 16 Apr 2027, dst.
+Selama *"Kebijakan sudah dikonfirmasi"* belum diaktifkan, angka cuti family ditandai **perkiraan**.
+
+Jika aturan diubah, gunakan **Pengaturan › Hitung ulang semua catatan cuti** agar riwayat ikut menyesuaikan.
+
+## 6. Data hari libur
+- Data bawaan: **SKB 3 Menteri** tentang Hari Libur Nasional dan Cuti Bersama
+  tahun **2026** (No. 1497/2/5 Tahun 2025) dan **2027** (No. 1205/3/2 Tahun 2026).
+- Tahun yang belum ada data resminya: hanya libur bertanggal tetap (1 Jan, 1 Mei, 1 Jun, 17 Agu, 25 Des)
+  yang ditampilkan sebagai **PERKIRAAN**. Hari raya Islam, Imlek, Nyepi, Paskah, dan Waisak **tidak** dikarang.
+- Memperbarui: **Pengaturan › Kelola hari libur** → impor file JSON, atau unduh dari URL (https) file JSON.
+  Format ada di halaman tersebut dan di `app/src/main/assets/holidays.json`.
+- Libur perusahaan bisa ditambahkan manual (tombol *Libur perusahaan*).
+
+## 7. Backup & restore
+**Pengaturan › Data › Backup data** menyimpan semua jadwal, catatan, cuti, hari libur, dan pengaturan ke file `.json`.
+Simpan di Google Drive/WhatsApp agar aman. **Restore data** memulihkan dari file tersebut (menimpa data saat ini).
+
+## 8. Pengujian
+Logika inti (status hari, OFF/SPL, perhitungan cuti tahunan & family, statistik, perkiraan libur) diuji di
+`app/src/test/.../CalendarEngineTest.kt` — 14 test, dijalankan otomatis oleh workflow GitHub sebelum APK dibuat.
+
+## Struktur project
+```
+app/src/main/java/id/tsi/imip/workcalendar/
+├── domain/   Models, CalendarEngine (logika murni), HolidayEstimator
+├── data/     Room entities & DAO, AppRepository, SettingsRepository (DataStore)
+├── notify/   Notifications, ReminderWorker + ReminderScheduler (WorkManager)
+├── io/       JsonCodec (backup & data libur), PdfExporter
+└── ui/       AppRoot (navigasi), AppViewModel, theme, components, screens
+```
