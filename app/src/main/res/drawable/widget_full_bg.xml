@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Latar widget kecil: gradasi hijau IMIP penuh -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+    <gradient android:angle="315" android:startColor="#0F7A3C" android:centerColor="#168D47" android:endColor="#03AF3F" />
+    <corners android:radius="20dp" />
+</shape>

@@ -10,6 +10,8 @@ import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.glance.GlanceId
+import androidx.glance.ImageProvider
+import id.tsi.imip.workcalendar.R
 import androidx.glance.GlanceModifier
 import androidx.glance.LocalSize
 import androidx.glance.action.actionStartActivity
@@ -26,6 +28,7 @@ import androidx.glance.layout.Box
 import androidx.glance.layout.Column
 import androidx.glance.layout.Row
 import androidx.glance.layout.Spacer
+import androidx.glance.layout.fillMaxHeight
 import androidx.glance.layout.fillMaxSize
 import androidx.glance.layout.fillMaxWidth
 import androidx.glance.layout.height
@@ -67,6 +70,8 @@ private data class WidgetData(
     val splText: String,
     val annualLeft: Int,
     val familyLeft: Int?,
+    val shiftTime: String,
+    val infoLines: List<String>,
 )
 
 class WorkWidget : GlanceAppWidget() {
@@ -114,6 +119,14 @@ class WorkWidget : GlanceAppWidget() {
             splText = "SPL ${payroll.splDays} hr • ${payroll.totalMinutes / 60} jam" + if (payroll.totalMinutes % 60 != 0) " ${payroll.totalMinutes % 60} mnt" else "",
             annualLeft = engine.annualSummary(today).remaining,
             familyLeft = if (family.available) family.remaining else null,
+            shiftTime = if (info.shift.slot.isOff || info.leave != null) "" else info.shift.slot.timeText,
+            infoLines = buildList {
+                info.holidays.forEach { add(it.name) }
+                info.schedules.forEach { add(it.title.ifBlank { it.type.label } + if (it.startTime.isNotBlank()) " ${it.startTime}" else "") }
+                info.notes.take(1).forEach { add(it.text) }
+                val next = engine.nextNotableDay(today, maxDays = 45)
+                if (next != null) add("Berikutnya ${next.date.format(DateTimeFormatter.ofPattern("EEE d MMM", ID_LOCALE))}: ${next.status.label}")
+            }.take(3),
         )
     }
 
@@ -136,7 +149,7 @@ class WorkWidget : GlanceAppWidget() {
     companion object {
         private val SMALL = DpSize(110.dp, 110.dp)
         private val WIDE = DpSize(180.dp, 110.dp)
-        private val CALENDAR = DpSize(240.dp, 220.dp)
+        private val CALENDAR = DpSize(250.dp, 170.dp)
 
         /**
          * Meminta launcher menyematkan widget langsung ke layar utama (Android 8+).
@@ -164,50 +177,69 @@ class WorkWidgetReceiver : GlanceAppWidgetReceiver() {
     override val glanceAppWidget: GlanceAppWidget = WorkWidget()
 }
 
-// ---------------------------------------------------------------- Tampilan
+// ---------------------------------------------------------------- Tampilan (warna logo IMIP)
 
-private val BG = DayNightColor(day = Color(0xFFFFFFFF), night = Color(0xFF111A2E))
-private val TEXT = DayNightColor(day = Color(0xFF0F172A), night = Color(0xFFE2E8F0))
-private val MUTED = DayNightColor(day = Color(0xFF475569), night = Color(0xFF94A3B8))
+private val IMIP_GREEN = Color(0xFF168D47)
+private val IMIP_ORANGE = Color(0xFFF9A427)
+private val PANEL = DayNightColor(day = Color(0xFFFFFFFF), night = Color(0xFF111A2E))
+private val TEXT = DayNightColor(day = Color(0xFF1F2937), night = Color(0xFFE2E8F0))
+private val MUTED = DayNightColor(day = Color(0xFF9CA3AF), night = Color(0xFF64748B))
+private val TITLE = DayNightColor(day = Color(0xFF168D47), night = Color(0xFF4ADE80))
+private val OFF_NUM = DayNightColor(day = Color(0xFFD97706), night = Color(0xFFF9A427))
 private val SUNDAY = DayNightColor(day = Color(0xFFDC2626), night = Color(0xFFF87171))
 private val WHITE = ColorProvider(Color.White)
+private val WHITE_SOFT = ColorProvider(Color(0xD9FFFFFF))
+private val WHITE_MUTED = ColorProvider(Color(0xA6FFFFFF))
 
 private fun fixed(c: Color) = ColorProvider(c)
 private fun col(argb: Long) = Color(argb)
-private val WEEKDAYS = listOf("Sen", "Sel", "Rab", "Kam", "Jum", "Sab", "Min")
+private val WEEKDAYS = listOf("SEN", "SEL", "RAB", "KAM", "JUM", "SAB", "MIN")
 
 @Composable
 private fun WidgetContent(d: WidgetData) {
     val size = LocalSize.current
-    val root = GlanceModifier
-        .fillMaxSize()
-        .background(BG)
-        .cornerRadius(20.dp)
-        .padding(12.dp)
-        .clickable(actionStartActivity<MainActivity>())
+    val open = actionStartActivity<MainActivity>()
     when {
-        size.width >= 220.dp && size.height >= 200.dp -> CalendarLayout(d, size.height, root)
-        size.width >= 170.dp -> WideLayout(d, root)
-        else -> SmallLayout(d, root)
+        size.width >= 250.dp && size.height >= 160.dp -> SplitLayout(d, size.width, size.height, GlanceModifier.clickable(open))
+        size.width >= 170.dp -> WideLayout(d, GlanceModifier.clickable(open))
+        else -> SmallLayout(d, GlanceModifier.clickable(open))
+    }
+}
+
+/** Panel kiri hijau (tanggal besar) + panel kanan putih (kalender periode), seperti referensi. */
+@Composable
+private fun SplitLayout(d: WidgetData, width: Dp, height: Dp, click: GlanceModifier) {
+    val leftWidth = (width.value * 0.38f).coerceIn(110f, 170f).dp
+    Row(modifier = click.fillMaxSize().background(PANEL).cornerRadius(20.dp)) {
+        LeftPanel(d, GlanceModifier.width(leftWidth).fillMaxHeight())
+        CalendarPanel(d, height, GlanceModifier.defaultWeight().fillMaxHeight())
     }
 }
 
 @Composable
-private fun Header(d: WidgetData, compact: Boolean) {
-    val sc = col(d.status.argb)
-    Row(modifier = GlanceModifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        Box(
-            modifier = GlanceModifier.size(if (compact) 40.dp else 46.dp).background(fixed(sc)).cornerRadius(12.dp),
-            contentAlignment = Alignment.Center,
-        ) {
-            Text(d.dayNumber, style = TextStyle(color = WHITE, fontSize = if (compact) 18.sp else 20.sp, fontWeight = FontWeight.Bold))
+private fun LeftPanel(d: WidgetData, modifier: GlanceModifier) {
+    Column(modifier = modifier.background(ImageProvider(R.drawable.widget_left_bg)).padding(14.dp)) {
+        Column {
+            Text("IMIP KALENDER", style = TextStyle(color = WHITE_MUTED, fontSize = 9.sp, fontWeight = FontWeight.Bold), maxLines = 1)
+            Text(d.dayNumber, style = TextStyle(color = WHITE, fontSize = 52.sp, fontWeight = FontWeight.Bold), maxLines = 1)
+            Text(d.dayName.uppercase(), style = TextStyle(color = WHITE, fontSize = 14.sp, fontWeight = FontWeight.Medium), maxLines = 1)
+            Spacer(GlanceModifier.height(6.dp))
+            Box(modifier = GlanceModifier.width(32.dp).height(3.dp).background(ImageProvider(R.drawable.widget_accent))) {}
+            Spacer(GlanceModifier.height(8.dp))
+            Text(d.statusText, style = TextStyle(color = WHITE, fontSize = 13.sp, fontWeight = FontWeight.Bold), maxLines = 1)
+            if (d.shiftTime.isNotEmpty()) Text(d.shiftTime, style = TextStyle(color = WHITE_SOFT, fontSize = 12.sp), maxLines = 1)
         }
-        Spacer(GlanceModifier.width(10.dp))
-        Column(modifier = GlanceModifier.defaultWeight()) {
-            Text(d.fullDate, style = TextStyle(color = TEXT, fontSize = 13.sp, fontWeight = FontWeight.Bold), maxLines = 1)
+        Spacer(GlanceModifier.defaultWeight())
+        Column {
+            if (d.infoLines.isNotEmpty()) {
+                Text("Info", style = TextStyle(color = WHITE, fontSize = 11.sp, fontWeight = FontWeight.Bold), maxLines = 1)
+                Text("• " + d.infoLines.first(), style = TextStyle(color = WHITE_SOFT, fontSize = 10.sp), maxLines = 2)
+            }
+            Spacer(GlanceModifier.height(4.dp))
+            Text(d.splText, style = TextStyle(color = WHITE_SOFT, fontSize = 10.sp), maxLines = 1)
             Text(
-                d.statusText + if (d.detail != d.statusText) " • ${d.detail}" else "",
-                style = TextStyle(color = fixed(sc), fontSize = 12.sp, fontWeight = FontWeight.Medium),
+                "Cuti ${d.annualLeft} hr" + (d.familyLeft?.let { " • Family $it" } ?: ""),
+                style = TextStyle(color = WHITE_SOFT, fontSize = 10.sp),
                 maxLines = 1,
             )
         }
@@ -215,73 +247,80 @@ private fun Header(d: WidgetData, compact: Boolean) {
 }
 
 @Composable
-private fun CalendarLayout(d: WidgetData, height: Dp, root: GlanceModifier) {
+private fun CalendarPanel(d: WidgetData, height: Dp, modifier: GlanceModifier) {
     val rows = (d.offset + d.cells.size + 6) / 7
-    // Tinggi tersisa dibagi rata untuk baris kalender (header ±52, judul periode ±18, nama hari ±16, footer ±18, padding 24).
-    val cellHeight = ((height.value - 24f - 52f - 18f - 16f - 20f) / rows - 3f).coerceIn(22f, 58f).dp
-    Column(modifier = root) {
-        Header(d, compact = false)
-        Spacer(GlanceModifier.height(6.dp))
-        Row(modifier = GlanceModifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Text(d.periodTitle, style = TextStyle(color = TEXT, fontSize = 12.sp, fontWeight = FontWeight.Bold), modifier = GlanceModifier.defaultWeight(), maxLines = 1)
-            Text(d.periodRange, style = TextStyle(color = MUTED, fontSize = 11.sp), maxLines = 1)
+    // Sisa tinggi untuk baris tanggal: padding 24, judul 30, nama hari 18.
+    val cellHeight = ((height.value - 24f - 30f - 18f) / rows - 2f).coerceIn(20f, 52f).dp
+    Column(modifier = modifier.padding(horizontal = 10.dp, vertical = 12.dp)) {
+        Row(modifier = GlanceModifier.fillMaxWidth().height(30.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text(d.periodTitle, style = TextStyle(color = TITLE, fontSize = 13.sp, fontWeight = FontWeight.Bold), modifier = GlanceModifier.defaultWeight(), maxLines = 1)
+            Text(d.periodRange, style = TextStyle(color = MUTED, fontSize = 10.sp), maxLines = 1)
         }
-        // Grid dibungkus satu Column (Glance membatasi maks. 10 anak per Row/Column).
-        Column(modifier = GlanceModifier.fillMaxWidth().padding(top = 4.dp)) {
-            Row(modifier = GlanceModifier.fillMaxWidth()) {
+        Column(modifier = GlanceModifier.fillMaxWidth()) {
+            Row(modifier = GlanceModifier.fillMaxWidth().height(18.dp)) {
                 WEEKDAYS.forEachIndexed { i, w ->
                     Text(
                         w,
-                        style = TextStyle(color = if (i == 6) SUNDAY else MUTED, fontSize = 10.sp, textAlign = TextAlign.Center),
+                        style = TextStyle(color = if (i == 6) SUNDAY else TEXT, fontSize = 9.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center),
                         modifier = GlanceModifier.defaultWeight(),
                     )
                 }
             }
             for (r in 0 until rows) {
-                Row(modifier = GlanceModifier.fillMaxWidth().padding(top = 3.dp)) {
+                Row(modifier = GlanceModifier.fillMaxWidth().padding(top = 2.dp)) {
                     for (c in 0 until 7) {
                         val index = r * 7 + c - d.offset
-                        val cell = d.cells.getOrNull(index)
-                        Box(modifier = GlanceModifier.defaultWeight().padding(horizontal = 1.5.dp)) {
-                            if (cell != null && index >= 0) DayCell(cell, cellHeight) else Spacer(GlanceModifier.height(cellHeight))
+                        val cell = if (index >= 0) d.cells.getOrNull(index) else null
+                        Box(modifier = GlanceModifier.defaultWeight().height(cellHeight), contentAlignment = Alignment.Center) {
+                            if (cell != null) DayCell(cell, cellHeight)
                         }
                     }
                 }
             }
         }
-        Spacer(GlanceModifier.defaultWeight())
-        Text(
-            "${d.splText}  •  Cuti ${d.annualLeft} hr" + (d.familyLeft?.let { " • Family $it hr" } ?: ""),
-            style = TextStyle(color = MUTED, fontSize = 11.sp),
-            maxLines = 1,
-        )
     }
 }
 
 @Composable
 private fun DayCell(cell: Cell, h: Dp) {
-    val c = col(cell.argb)
-    val bg = if (cell.isToday) fixed(c) else fixed(c.copy(alpha = 0.20f))
-    val fg = if (cell.isToday) WHITE else TEXT
-    Column(
-        modifier = GlanceModifier.fillMaxWidth().height(h).background(bg).cornerRadius(8.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Text(
-            if (cell.monthLabel != null) "${cell.day} ${cell.monthLabel}" else cell.day.toString(),
-            style = TextStyle(
-                color = fg,
-                fontSize = if (cell.monthLabel != null || h < 30.dp) 10.sp else 13.sp,
-                fontWeight = if (cell.isToday) FontWeight.Bold else FontWeight.Medium,
-                textAlign = TextAlign.Center,
-            ),
-            maxLines = 1,
-        )
-        if (cell.code.isNotEmpty() && h >= 34.dp) {
+    val statusColor = col(cell.argb)
+    val numberColor = when {
+        cell.isToday -> WHITE
+        cell.code == "OFF" -> OFF_NUM
+        cell.code == "LBR" -> SUNDAY
+        else -> TEXT
+    }
+    val label = if (cell.monthLabel != null) "${cell.day} ${cell.monthLabel}" else cell.day.toString().padStart(2, '0')
+    val circle = (h.value - 2f).coerceAtMost(30f).dp
+    Column(horizontalAlignment = Alignment.CenterHorizontally, verticalAlignment = Alignment.CenterVertically) {
+        if (cell.isToday) {
+            Box(
+                modifier = GlanceModifier.size(circle).background(fixed(IMIP_GREEN)).cornerRadius(circle / 2),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(cell.day.toString(), style = TextStyle(color = WHITE, fontSize = 11.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center), maxLines = 1)
+            }
+        } else {
+            Text(
+                label,
+                style = TextStyle(
+                    color = numberColor,
+                    fontSize = if (cell.monthLabel != null) 9.sp else 11.sp,
+                    fontWeight = if (cell.code == "OFF" || cell.code == "LBR") FontWeight.Bold else FontWeight.Normal,
+                    textAlign = TextAlign.Center,
+                ),
+                maxLines = 1,
+            )
+        }
+        if (h >= 32.dp && cell.code.isNotEmpty() && !cell.isToday) {
             Text(
                 cell.code,
-                style = TextStyle(color = if (cell.isToday) WHITE else fixed(c), fontSize = 9.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center),
+                style = TextStyle(
+                    color = if (cell.code == "OFF") OFF_NUM else fixed(if (cell.code.startsWith("P") || cell.code.startsWith("S") && cell.code != "SPL" || cell.code.startsWith("M")) IMIP_GREEN else statusColor),
+                    fontSize = 8.sp,
+                    fontWeight = FontWeight.Bold,
+                    textAlign = TextAlign.Center,
+                ),
                 maxLines = 1,
             )
         }
@@ -289,25 +328,38 @@ private fun DayCell(cell: Cell, h: Dp) {
 }
 
 @Composable
-private fun WideLayout(d: WidgetData, root: GlanceModifier) {
-    Column(modifier = root) {
-        Header(d, compact = true)
-        Spacer(GlanceModifier.height(6.dp))
-        Text(d.splText, style = TextStyle(color = fixed(col(DayStatus.SPL.argb)), fontSize = 12.sp), maxLines = 1)
-        Text(
-            "Sisa cuti: tahunan ${d.annualLeft} hr" + (d.familyLeft?.let { " • family $it hr" } ?: ""),
-            style = TextStyle(color = MUTED, fontSize = 12.sp), maxLines = 1,
-        )
-        Text("Perbesar widget untuk melihat kalender", style = TextStyle(color = MUTED, fontSize = 10.sp), maxLines = 1)
+private fun WideLayout(d: WidgetData, click: GlanceModifier) {
+    Row(modifier = click.fillMaxSize().background(PANEL).cornerRadius(20.dp)) {
+        Column(
+            modifier = GlanceModifier.width(96.dp).fillMaxHeight().background(ImageProvider(R.drawable.widget_left_bg)).padding(10.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(d.dayNumber, style = TextStyle(color = WHITE, fontSize = 36.sp, fontWeight = FontWeight.Bold), maxLines = 1)
+            Text(d.dayName.uppercase(), style = TextStyle(color = WHITE, fontSize = 11.sp, fontWeight = FontWeight.Medium), maxLines = 1)
+            Spacer(GlanceModifier.height(4.dp))
+            Box(modifier = GlanceModifier.width(24.dp).height(3.dp).background(ImageProvider(R.drawable.widget_accent))) {}
+        }
+        Column(modifier = GlanceModifier.defaultWeight().fillMaxHeight().padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text(d.statusText, style = TextStyle(color = TITLE, fontSize = 14.sp, fontWeight = FontWeight.Bold), maxLines = 1)
+            if (d.shiftTime.isNotEmpty()) Text(d.shiftTime, style = TextStyle(color = TEXT, fontSize = 12.sp), maxLines = 1)
+            Text(d.splText, style = TextStyle(color = TEXT, fontSize = 11.sp), maxLines = 1)
+            Text("Cuti ${d.annualLeft} hr" + (d.familyLeft?.let { " • Family $it hr" } ?: ""), style = TextStyle(color = MUTED, fontSize = 11.sp), maxLines = 1)
+        }
     }
 }
 
 @Composable
-private fun SmallLayout(d: WidgetData, root: GlanceModifier) {
-    val sc = col(d.status.argb)
-    Column(modifier = root, horizontalAlignment = Alignment.CenterHorizontally) {
-        Text(d.dayName, style = TextStyle(color = MUTED, fontSize = 12.sp), maxLines = 1)
-        Text(d.dayNumber, style = TextStyle(color = TEXT, fontSize = 30.sp, fontWeight = FontWeight.Bold))
-        Text(d.statusText.uppercase(), style = TextStyle(color = fixed(sc), fontSize = 12.sp, fontWeight = FontWeight.Bold), maxLines = 1)
+private fun SmallLayout(d: WidgetData, click: GlanceModifier) {
+    Column(
+        modifier = click.fillMaxSize().background(ImageProvider(R.drawable.widget_full_bg)).cornerRadius(20.dp).padding(10.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(d.dayName.uppercase(), style = TextStyle(color = WHITE_SOFT, fontSize = 11.sp, fontWeight = FontWeight.Medium), maxLines = 1)
+        Text(d.dayNumber, style = TextStyle(color = WHITE, fontSize = 38.sp, fontWeight = FontWeight.Bold), maxLines = 1)
+        Box(modifier = GlanceModifier.width(24.dp).height(3.dp).background(ImageProvider(R.drawable.widget_accent))) {}
+        Spacer(GlanceModifier.height(4.dp))
+        Text(d.statusText, style = TextStyle(color = WHITE, fontSize = 12.sp, fontWeight = FontWeight.Bold), maxLines = 1)
     }
 }
