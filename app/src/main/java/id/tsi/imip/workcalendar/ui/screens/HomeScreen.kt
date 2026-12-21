@@ -11,13 +11,20 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
 import androidx.compose.material.icons.outlined.Search
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
@@ -29,14 +36,20 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import id.tsi.imip.workcalendar.domain.AppTime
 import id.tsi.imip.workcalendar.domain.DayStatus
 import id.tsi.imip.workcalendar.domain.HolidayCategory
 import id.tsi.imip.workcalendar.domain.HolidayStatus
+import id.tsi.imip.workcalendar.domain.ID_LOCALE
+import id.tsi.imip.workcalendar.domain.LeaveType
 import id.tsi.imip.workcalendar.domain.dayMonth
 import id.tsi.imip.workcalendar.domain.fullDate
 import id.tsi.imip.workcalendar.domain.label
@@ -50,12 +63,18 @@ import id.tsi.imip.workcalendar.ui.components.SectionCard
 import id.tsi.imip.workcalendar.ui.components.StatTile
 import id.tsi.imip.workcalendar.ui.components.StatusChip
 import id.tsi.imip.workcalendar.ui.theme.color
-import java.time.YearMonth
+import java.time.LocalDate
+import java.time.format.DateTimeFormatter
+import java.time.temporal.ChronoUnit
+
+private val DAY_NAME = DateTimeFormatter.ofPattern("EEEE", ID_LOCALE)
+private val MONTH_YEAR = DateTimeFormatter.ofPattern("MMMM yyyy", ID_LOCALE)
+private val MONTH_SHORT = DateTimeFormatter.ofPattern("MMM", ID_LOCALE)
 
 @Composable
 fun HomeScreen(
     vm: AppViewModel,
-    onDayClick: (java.time.LocalDate) -> Unit,
+    onDayClick: (LocalDate) -> Unit,
     onSearch: () -> Unit,
     onOpenSettings: () -> Unit,
     onOpenLeave: () -> Unit,
@@ -68,11 +87,10 @@ fun HomeScreen(
     val next = remember(engine, today) { engine.nextNotableDay(today) }
     val annual = engine.annualSummary(today)
     val family = engine.familySummary(today)
-    val month = YearMonth.from(today)
-    val stats = remember(engine, month) { engine.monthStats(month) }
-    val holidays = remember(engine, today) { engine.upcomingHolidays(today, 5) }
-    val leaves = engine.upcomingLeaves(today).take(3)
     val payroll = remember(engine, today) { engine.payrollSummary(today) }
+    val periodStats = remember(engine, payroll) { engine.statsBetween(payroll.start, payroll.end) }
+    val holidays = remember(engine, today) { engine.upcomingHolidays(today, 4) }
+    val leaves = engine.upcomingLeaves(today).take(3)
 
     ScreenScaffold(
         title = "Beranda",
@@ -80,28 +98,38 @@ fun HomeScreen(
     ) { padding ->
         LazyColumn(
             Modifier.fillMaxSize().padding(padding),
-            contentPadding = PaddingValues(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 24.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
+            // ---------------------------------------------------------- Profil
             item {
                 Row(
-                    Modifier.fillMaxWidth().clickable(onClick = onOpenSettings),
+                    Modifier
+                        .fillMaxWidth()
+                        .clip(MaterialTheme.shapes.medium)
+                        .clickable(onClickLabel = "Buka profil", onClick = onOpenSettings)
+                        .padding(vertical = 4.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    ProfileAvatar(settings.employeeName, settings.profilePhotoVersion, 56.dp)
-                    Spacer(Modifier.width(14.dp))
+                    ProfileAvatar(settings.employeeName, settings.profilePhotoVersion, 52.dp)
+                    Spacer(Modifier.width(12.dp))
                     Column(Modifier.weight(1f)) {
                         Text(
-                            if (settings.employeeName.isBlank()) "Halo!" else "Halo, ${settings.employeeName}",
+                            if (settings.employeeName.isBlank()) "Halo!" else "Halo, ${settings.employeeName.substringBefore(' ')}",
                             style = MaterialTheme.typography.titleLarge,
+                            maxLines = 1, overflow = TextOverflow.Ellipsis,
                         )
-                        if (settings.employeeId.isNotBlank()) {
-                            Text("ID: ${settings.employeeId}", style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.SemiBold)
-                        }
-                        Text("${settings.company} • ${settings.location} • WITA", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text(
+                            listOfNotNull(settings.employeeId.takeIf { it.isNotBlank() }?.let { "ID $it" }, settings.company, settings.location)
+                                .joinToString(" • "),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1, overflow = TextOverflow.Ellipsis,
+                        )
                     }
                 }
             }
+
             if (settings.workStartDate == null) {
                 item {
                     InfoBanner(
@@ -112,124 +140,169 @@ fun HomeScreen(
                 }
             }
 
-            // A. Informasi hari ini
+            // ---------------------------------------------------------- Hari ini
             item {
-                SectionCard {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Box(
-                            Modifier.size(56.dp).background(info.status.color.copy(alpha = 0.16f), RoundedCornerShape(16.dp)),
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            Text(today.dayOfMonth.toString(), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                val sc = info.status.color
+                Card(
+                    shape = MaterialTheme.shapes.large,
+                    colors = CardDefaults.cardColors(containerColor = sc.copy(alpha = 0.10f)),
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Column(
+                                Modifier.size(64.dp).background(sc, RoundedCornerShape(18.dp)),
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                verticalArrangement = Arrangement.Center,
+                            ) {
+                                Text(today.dayOfMonth.toString(), style = MaterialTheme.typography.headlineSmall, color = Color.White)
+                                Text(today.format(MONTH_SHORT).uppercase(), style = MaterialTheme.typography.labelSmall, color = Color.White)
+                            }
+                            Spacer(Modifier.width(14.dp))
+                            Column(Modifier.weight(1f)) {
+                                Text("Hari ini • ${today.format(DAY_NAME)}", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                Text(
+                                    todayLabel(info.status),
+                                    style = MaterialTheme.typography.headlineSmall,
+                                    color = sc,
+                                    maxLines = 1, overflow = TextOverflow.Ellipsis,
+                                )
+                                Text(today.format(MONTH_YEAR), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            }
                         }
-                        Spacer(Modifier.width(14.dp))
-                        Column(Modifier.weight(1f)) {
-                            Text("Hari ini", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                            Text(today.fullDate(), style = MaterialTheme.typography.titleMedium)
-                            Spacer(Modifier.height(4.dp))
-                            StatusChip(info.status, text = todayLabel(info.status))
-                        }
-                    }
-                    Text(info.description(settings), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    if (next != null) {
-                        Row(
-                            Modifier.fillMaxWidth().clickable { onDayClick(next.date) }.padding(vertical = 6.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            Text("Jadwal berikutnya: ", style = MaterialTheme.typography.bodySmall)
-                            Text(
-                                "${next.date.shortDate()} — ${next.status.label}",
-                                style = MaterialTheme.typography.bodySmall,
-                                fontWeight = FontWeight.SemiBold,
-                                color = next.status.color,
-                            )
+                        Text(info.description(settings), style = MaterialTheme.typography.bodyMedium)
+                        if (next != null) {
+                            HorizontalDivider(color = sc.copy(alpha = 0.25f))
+                            Row(
+                                Modifier
+                                    .fillMaxWidth()
+                                    .heightIn(min = 44.dp)
+                                    .clip(MaterialTheme.shapes.small)
+                                    .clickable(onClickLabel = "Lihat jadwal berikutnya") { onDayClick(next.date) },
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Column(Modifier.weight(1f)) {
+                                    Text("Jadwal berikutnya", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                    Text(next.date.fullDate(), style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                }
+                                StatusChip(next.status)
+                                Icon(Icons.AutoMirrored.Outlined.KeyboardArrowRight, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                            }
                         }
                     }
                 }
             }
 
-            // Periode gaji (tutup buku)
+            // ---------------------------------------------------------- Periode gaji
             item {
-                PayrollCard(payroll, settings.payrollCutoffDay, showEntries = false, onDayClick = onDayClick,
-                    action = { TextButton(onClick = onOpenPayroll) { Text("Rincian") } })
+                val total = ChronoUnit.DAYS.between(payroll.start, payroll.end).toInt() + 1
+                val elapsed = (ChronoUnit.DAYS.between(payroll.start, today).toInt() + 1).coerceIn(0, total)
+                SectionCard(
+                    title = "Periode ${payroll.payMonth.label()}",
+                    action = { TextButton(onClick = onOpenPayroll) { Text("Rincian") } },
+                ) {
+                    Text(
+                        "${payroll.start.dayMonth()} – ${payroll.end.shortDate()} • hari ke-$elapsed dari $total",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    LinearProgressIndicator(
+                        progress = { elapsed.toFloat() / total },
+                        modifier = Modifier.fillMaxWidth().height(6.dp).clip(CircleShape),
+                    )
+                    Spacer(Modifier.height(2.dp))
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        StatTile("Kerja", periodStats.work.toString(), DayStatus.WORK.color, Modifier.weight(1f))
+                        StatTile("OFF", periodStats.off.toString(), DayStatus.OFF.color, Modifier.weight(1f))
+                    }
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        StatTile("SPL", periodStats.spl.toString(), DayStatus.SPL.color, Modifier.weight(1f))
+                        StatTile("Libur/Cuti", (periodStats.holidayOff + periodStats.leave).toString(), DayStatus.NATIONAL_HOLIDAY.color, Modifier.weight(1f))
+                    }
+                    Row(
+                        Modifier
+                            .fillMaxWidth()
+                            .background(DayStatus.SPL.color.copy(alpha = 0.08f), MaterialTheme.shapes.medium)
+                            .padding(horizontal = 12.dp, vertical = 10.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text("Total jam SPL", style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
+                        Text(formatHours(payroll.totalMinutes), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = DayStatus.SPL.color)
+                    }
+                    if (payroll.entriesWithoutTime > 0) {
+                        Text(
+                            "${payroll.entriesWithoutTime} SPL belum diisi jamnya.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.error,
+                        )
+                    }
+                }
             }
 
-            // B. Ringkasan cuti
+            // ---------------------------------------------------------- Sisa cuti
+            item { SectionTitle("Sisa cuti") }
             item {
-                SectionCard(title = "Cuti Tahunan", action = { TextButton(onClick = onOpenLeave) { Text("Kelola") } }) {
-                    LeaveNumbers(annual.quota, annual.used, annual.remaining, DayStatus.ANNUAL_LEAVE.color)
-                    Text(
-                        "Periode ${annual.periodStart.shortDate()} – ${annual.periodEnd.shortDate()} • pengambilan ${annual.periodsUsed}/${annual.maxPeriods}× (maks ${annual.maxDaysPerPeriod} hari)",
-                        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    LeaveBalanceCard(
+                        title = "Tahunan",
+                        remaining = annual.remaining,
+                        quota = annual.quota,
+                        caption = "Pengambilan ${annual.periodsUsed}/${annual.maxPeriods}×",
+                        color = DayStatus.ANNUAL_LEAVE.color,
+                        onClick = onOpenLeave,
+                        modifier = Modifier.weight(1f),
+                    )
+                    LeaveBalanceCard(
+                        title = "Family",
+                        remaining = family.remaining,
+                        quota = family.quota,
+                        caption = when {
+                            family.cycleStart == null -> "Atur tgl mulai kerja"
+                            !family.available -> "Hak: ${family.nextEntitlement?.dayMonth()}"
+                            else -> "Berikutnya ${family.nextEntitlement?.dayMonth()}"
+                        } + if (!family.policyConfirmed) " • perkiraan" else "",
+                        color = DayStatus.FAMILY_LEAVE.color,
+                        onClick = onOpenLeave,
+                        modifier = Modifier.weight(1f),
                     )
                 }
             }
+
+            // ---------------------------------------------------------- Libur mendatang
+            item { SectionTitle("Hari libur mendatang") }
             item {
-                SectionCard(title = "Cuti Family", action = { TextButton(onClick = onOpenLeave) { Text("Kelola") } }) {
-                    LeaveNumbers(family.quota, family.used, family.remaining, DayStatus.FAMILY_LEAVE.color)
-                    val nextText = when {
-                        family.cycleStart == null -> "Atur tanggal mulai bekerja untuk menghitung siklus."
-                        !family.available -> "Hak pertama: ${family.nextEntitlement?.fullDate()}"
-                        else -> "Siklus ${family.windowStart?.shortDate()} – ${family.windowEnd?.shortDate()} • hak berikutnya ${family.nextEntitlement?.fullDate()}"
-                    }
-                    Text(nextText, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    if (!family.policyConfirmed) {
-                        InfoBanner("Kebijakan siklus cuti family belum dikonfirmasi — angka bersifat perkiraan.", warning = true)
+                SectionCard {
+                    if (holidays.isEmpty()) EmptyText("Belum ada data hari libur.")
+                    holidays.forEachIndexed { i, h ->
+                        if (i > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                        val c = if (h.category == HolidayCategory.RELIGIOUS) DayStatus.RELIGIOUS_HOLIDAY.color else DayStatus.NATIONAL_HOLIDAY.color
+                        DateRow(
+                            date = h.date,
+                            color = c,
+                            title = h.name,
+                            subtitle = h.date.format(DAY_NAME) + daysAway(today, h.date) +
+                                if (h.status == HolidayStatus.ESTIMATE) " • perkiraan" else "",
+                            onClick = { onDayClick(h.date) },
+                        )
                     }
                 }
             }
 
-            // C. Informasi kalender
-            item {
-                SectionCard(title = "Bulan ${month.label()}") {
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        StatTile("Kerja", stats.work.toString(), DayStatus.WORK.color, Modifier.weight(1f))
-                        StatTile("OFF", stats.off.toString(), DayStatus.OFF.color, Modifier.weight(1f))
-                    }
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        StatTile("SPL", stats.spl.toString(), DayStatus.SPL.color, Modifier.weight(1f))
-                        StatTile("Libur/Cuti", (stats.holidayOff + stats.leave).toString(), DayStatus.NATIONAL_HOLIDAY.color, Modifier.weight(1f))
-                    }
-                }
-            }
-            item {
-                SectionCard(title = "Hari libur mendatang") {
-                    if (holidays.isEmpty()) EmptyText("Belum ada data hari libur.")
-                    holidays.forEach { h ->
-                        val c = if (h.category == HolidayCategory.RELIGIOUS) DayStatus.RELIGIOUS_HOLIDAY.color else DayStatus.NATIONAL_HOLIDAY.color
-                        Row(
-                            Modifier.fillMaxWidth().clickable { onDayClick(h.date) }.padding(vertical = 6.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            Box(Modifier.size(width = 4.dp, height = 32.dp).background(c, RoundedCornerShape(2.dp)))
-                            Spacer(Modifier.width(10.dp))
-                            Column(Modifier.weight(1f)) {
-                                Text(h.name, style = MaterialTheme.typography.bodyMedium)
-                                Text(
-                                    h.date.fullDate() + if (h.status == HolidayStatus.ESTIMATE) " • perkiraan" else "",
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                )
-                            }
-                        }
-                    }
-                }
-            }
-            item {
-                SectionCard(title = "Jadwal cuti mendatang") {
-                    if (leaves.isEmpty()) EmptyText("Tidak ada cuti terjadwal.")
-                    leaves.forEach { l ->
-                        val c = if (l.type.name == "ANNUAL") DayStatus.ANNUAL_LEAVE.color else DayStatus.FAMILY_LEAVE.color
-                        Row(
-                            Modifier.fillMaxWidth().clickable { onDayClick(l.startDate) }.padding(vertical = 6.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            Box(Modifier.size(width = 4.dp, height = 32.dp).background(c, RoundedCornerShape(2.dp)))
-                            Spacer(Modifier.width(10.dp))
-                            Column(Modifier.weight(1f)) {
-                                Text("${l.type.label} • ${l.days} hari", style = MaterialTheme.typography.bodyMedium)
-                                Text("${l.startDate.dayMonth()} – ${l.endDate.shortDate()}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                            }
+            // ---------------------------------------------------------- Cuti mendatang
+            if (leaves.isNotEmpty()) {
+                item { SectionTitle("Cuti terjadwal") }
+                item {
+                    SectionCard {
+                        leaves.forEachIndexed { i, l ->
+                            if (i > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                            val c = if (l.type == LeaveType.ANNUAL) DayStatus.ANNUAL_LEAVE.color else DayStatus.FAMILY_LEAVE.color
+                            DateRow(
+                                date = l.startDate,
+                                color = c,
+                                title = "${l.type.label} • ${l.days} hari",
+                                subtitle = "s.d. ${l.endDate.shortDate()}" + daysAway(today, l.startDate),
+                                onClick = { onDayClick(l.startDate) },
+                            )
                         }
                     }
                 }
@@ -238,14 +311,100 @@ fun HomeScreen(
     }
 }
 
-private fun todayLabel(s: DayStatus): String = when (s) {
-    DayStatus.WORK -> "Kerja"
-    DayStatus.OFF -> "OFF"
-    DayStatus.SPL -> "SPL"
-    DayStatus.ANNUAL_LEAVE, DayStatus.FAMILY_LEAVE -> "Cuti • ${s.label}"
-    else -> "Libur Nasional • ${s.label}"
+private fun daysAway(today: LocalDate, date: LocalDate): String {
+    val n = ChronoUnit.DAYS.between(today, date)
+    return when {
+        n == 0L -> " • hari ini"
+        n == 1L -> " • besok"
+        n > 1L -> " • $n hari lagi"
+        else -> ""
+    }
 }
 
+@Composable
+private fun SectionTitle(text: String) {
+    Text(
+        text,
+        style = MaterialTheme.typography.titleMedium,
+        modifier = Modifier.padding(top = 4.dp).semantics { heading() },
+    )
+}
+
+/** Baris dengan "kotak tanggal" berwarna di kiri. */
+@Composable
+private fun DateRow(date: LocalDate, color: Color, title: String, subtitle: String, onClick: () -> Unit) {
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .heightIn(min = 56.dp)
+            .clip(MaterialTheme.shapes.small)
+            .clickable(onClick = onClick)
+            .padding(vertical = 6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(
+            Modifier.size(48.dp).background(color.copy(alpha = 0.12f), MaterialTheme.shapes.small),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center,
+        ) {
+            Text(date.dayOfMonth.toString(), style = MaterialTheme.typography.titleMedium, color = color, fontWeight = FontWeight.Bold)
+            Text(date.format(MONTH_SHORT), style = MaterialTheme.typography.labelSmall, color = color)
+        }
+        Spacer(Modifier.width(12.dp))
+        Column(Modifier.weight(1f)) {
+            Text(title, style = MaterialTheme.typography.bodyMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            Text(subtitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun LeaveBalanceCard(
+    title: String,
+    remaining: Int,
+    quota: Int,
+    caption: String,
+    color: Color,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Card(
+        onClick = onClick,
+        modifier = modifier,
+        shape = MaterialTheme.shapes.large,
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLowest),
+        border = CardDefaults.outlinedCardBorder(),
+    ) {
+        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Box(Modifier.size(8.dp).background(color, CircleShape))
+                Spacer(Modifier.width(6.dp))
+                Text("Cuti $title", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            Row(verticalAlignment = Alignment.Bottom) {
+                Text(remaining.toString(), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+                Text(" / $quota hari", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(bottom = 4.dp))
+            }
+            LinearProgressIndicator(
+                progress = { if (quota <= 0) 0f else (remaining.toFloat() / quota).coerceIn(0f, 1f) },
+                modifier = Modifier.fillMaxWidth().height(6.dp).clip(CircleShape),
+                color = color,
+                trackColor = color.copy(alpha = 0.15f),
+            )
+            Text(caption, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2)
+        }
+    }
+}
+
+private fun todayLabel(s: DayStatus): String = when (s) {
+    DayStatus.WORK -> "Masuk kerja"
+    DayStatus.OFF -> "Hari OFF"
+    DayStatus.SPL -> "SPL"
+    else -> s.label
+}
+
+/** Angka jatah / terpakai / sisa + progress (dipakai di layar Cuti). */
 @Composable
 fun LeaveNumbers(quota: Int, used: Int, remaining: Int, color: Color) {
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
@@ -255,7 +414,7 @@ fun LeaveNumbers(quota: Int, used: Int, remaining: Int, color: Color) {
     }
     LinearProgressIndicator(
         progress = { if (quota <= 0) 0f else (used.toFloat() / quota).coerceIn(0f, 1f) },
-        modifier = Modifier.fillMaxWidth().height(8.dp),
+        modifier = Modifier.fillMaxWidth().height(8.dp).clip(CircleShape),
         color = color,
         trackColor = color.copy(alpha = 0.15f),
     )

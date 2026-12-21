@@ -219,16 +219,21 @@ class CalendarEngine(
         HolidayCategory.CUTI_BERSAMA -> 3
     }
 
-    fun monthStats(month: YearMonth): MonthStats {
+    fun monthStats(month: YearMonth): MonthStats = statsBetween(month.atDay(1), month.atEndOfMonth())
+
+    /** Statistik untuk rentang tanggal (inklusif), mis. satu periode gaji 21–20. */
+    fun statsBetween(start: LocalDate, end: LocalDate): MonthStats {
         var work = 0; var off = 0; var spl = 0; var hol = 0; var leave = 0
-        for (day in 1..month.lengthOfMonth()) {
-            when (dayInfo(month.atDay(day)).countCategory) {
+        var d = start
+        while (!d.isAfter(end)) {
+            when (dayInfo(d).countCategory) {
                 CountCategory.WORK -> work++
                 CountCategory.OFF -> off++
                 CountCategory.SPL -> spl++
                 CountCategory.HOLIDAY_OFF -> hol++
                 CountCategory.LEAVE -> leave++
             }
+            d = d.plusDays(1)
         }
         return MonthStats(work, off, spl, hol, leave)
     }

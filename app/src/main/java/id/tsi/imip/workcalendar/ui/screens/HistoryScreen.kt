@@ -112,7 +112,7 @@ fun HistoryScreen(vm: AppViewModel, onDayClick: (java.time.LocalDate) -> Unit) {
                         IconButton(onClick = { payOffset++ }) { Icon(Icons.AutoMirrored.Outlined.KeyboardArrowRight, contentDescription = "Periode berikutnya") }
                     }
                 }
-                item { PayrollCard(p, engine.settings.payrollCutoffDay, showEntries = true, onDayClick = onDayClick) }
+                item { PayrollCard(p, engine.settings.payrollCutoffDay, showEntries = true, onDayClick = onDayClick, stats = engine.statsBetween(p.start, p.end)) }
                 item {
                     Text(
                         "Durasi dihitung dari jam mulai–selesai tiap SPL (melewati tengah malam dihitung otomatis). Tanggal tutup buku bisa diubah di Pengaturan.",

@@ -14,6 +14,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import id.tsi.imip.workcalendar.domain.DayStatus
+import id.tsi.imip.workcalendar.domain.MonthStats
 import id.tsi.imip.workcalendar.domain.PayrollSummary
 import id.tsi.imip.workcalendar.domain.SplTime
 import id.tsi.imip.workcalendar.domain.label
@@ -31,6 +32,7 @@ fun PayrollCard(
     cutoffDay: Int,
     showEntries: Boolean,
     onDayClick: (LocalDate) -> Unit,
+    stats: MonthStats? = null,
     action: @Composable (() -> Unit)? = null,
 ) {
     SectionCard(title = "Periode gaji ${p.payMonth.label()}", action = action) {
@@ -39,6 +41,16 @@ fun PayrollCard(
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
+        if (stats != null) {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                StatTile("Kerja", stats.work.toString(), DayStatus.WORK.color, Modifier.weight(1f))
+                StatTile("OFF", stats.off.toString(), DayStatus.OFF.color, Modifier.weight(1f))
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                StatTile("SPL", stats.spl.toString(), DayStatus.SPL.color, Modifier.weight(1f))
+                StatTile("Libur/Cuti", (stats.holidayOff + stats.leave).toString(), DayStatus.NATIONAL_HOLIDAY.color, Modifier.weight(1f))
+            }
+        }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             StatTile("Hari SPL", p.splDays.toString(), DayStatus.SPL.color, Modifier.weight(1f))
             StatTile("Total jam SPL", formatHours(p.totalMinutes), DayStatus.SPL.color, Modifier.weight(1f))
